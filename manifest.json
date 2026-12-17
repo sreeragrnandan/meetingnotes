@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "Meeting Notes",
+  "version": "1.0.0",
+  "description": "Free, private meeting notes for Google Meet, Zoom and Microsoft Teams. Runs on Chrome's built-in AI, Ollama or Gemini.",
+  "minimum_chrome_version": "120",
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "action": {
+    "default_popup": "src/popup/popup.html",
+    "default_title": "Meeting Notes (Alt+Shift+N)",
+    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png" }
+  },
+  "commands": {
+    "_execute_action": { "suggested_key": { "default": "Alt+Shift+N" }, "description": "Open the latest meeting note" }
+  },
+  "background": { "service_worker": "src/background/index.js", "type": "module" },
+  "permissions": ["storage", "unlimitedStorage", "notifications", "declarativeNetRequestWithHostAccess"],
+  "host_permissions": ["http://localhost/*", "http://127.0.0.1/*", "https://generativelanguage.googleapis.com/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://meet.google.com/*"],
+      "js": ["src/content/adapters/meet.js", "src/content/capture.js"],
+      "css": ["src/content/toast.css"]
+    },
+    {
+      "matches": ["https://teams.microsoft.com/*", "https://teams.live.com/*", "https://teams.cloud.microsoft/*"],
+      "js": ["src/content/adapters/teams.js", "src/content/capture.js"],
+      "css": ["src/content/toast.css"]
+    },
+    {
+      "matches": ["https://*.zoom.us/wc/*"],
+      "js": ["src/content/adapters/zoom.js", "src/content/capture.js"],
+      "css": ["src/content/toast.css"],
+      "all_frames": true
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self'; object-src 'none'; style-src 'self'; img-src 'self' data:; connect-src http://localhost:* http://127.0.0.1:* https://generativelanguage.googleapis.com"
+  }
+}

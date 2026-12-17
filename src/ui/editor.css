@@ -1,0 +1,25 @@
+/* Editor (src/ui/editor.js). The mirror (.ed-hl) and textarea must share box metrics exactly. */
+.editor { display: grid; gap: 8px; }
+.ed-bar { position: sticky; top: 56px; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0; background: var(--bg); }
+.ed-bar .btn, .ed-find .btn { height: 28px; padding: 0 10px; }
+.editor .btn.icon { width: 28px; padding: 0; }
+.ed-sep { width: 1px; height: 18px; margin: 0 2px; background: var(--border); }
+.editor .btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+
+.ed-find { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.ed-row { display: flex; align-items: center; gap: 6px; }
+.ed-row .input { flex: 1; height: 28px; }
+.ed-count { min-width: 76px; font-size: 12px; color: var(--muted); text-align: right; white-space: nowrap; }
+
+.ed-area { position: relative; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.ed-area:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.ed-hl, .ed-text {
+  margin: 0; padding: 14px 16px; border: 0; font: 13.5px/1.65 var(--mono); letter-spacing: normal;
+  white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; tab-size: 4;
+}
+.ed-hl { position: absolute; inset: 0; overflow: hidden; color: transparent; pointer-events: none; }
+.ed-hl mark { border-radius: 2px; color: transparent; background: rgb(250 204 21 / .45); }
+.ed-hl mark.cur { background: rgb(245 158 11 / .9); }
+.ed-text { position: relative; display: block; width: 100%; min-height: 240px; overflow: hidden; resize: none; outline: none; background: transparent; color: var(--text); }
+.ed-status { font-size: 12px; color: var(--muted); }
+.title-input { height: 40px; font-size: 18px; font-weight: 600; }

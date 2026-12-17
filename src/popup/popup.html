@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Meeting Notes</title>
+  <link rel="stylesheet" href="../ui/base.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="pinned"><!-- header + support strip stay at the top while the popup scrolls -->
+    <header class="bar">
+      <img src="../../icons/icon32.png" alt="" width="20" height="20">
+      <h1>Meeting Notes</h1>
+      <button id="all" class="btn ghost" type="button">All notes →</button>
+    </header>
+    <div id="support"></div>
+  </div>
+
+  <section id="live" hidden></section>
+
+  <section id="latest" class="latest" aria-live="polite"></section>
+
+  <section class="section">
+    <h2 class="label">Settings</h2>
+    <div id="settings"></div>
+  </section>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

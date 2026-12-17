@@ -1,0 +1,35 @@
+html { min-height: 480px; }
+body { width: 360px; }
+.pinned { position: sticky; top: 0; z-index: 10; }
+.bar { display: flex; align-items: center; gap: 8px; padding: 10px 8px 10px 14px; border-bottom: 1px solid var(--border); background: var(--surface); }
+.bar h1 { flex: 1; font-size: 14px; }
+.bar .btn { height: 28px; padding: 0 8px; color: var(--accent); }
+.support.top { margin: 0; padding: 7px 14px; border-bottom: 1px solid var(--border); background: var(--surface); }
+
+.live { display: grid; gap: 6px; margin: 12px 14px 0; padding: 6px 6px 6px 12px; border-radius: var(--radius); background: var(--accent-soft); font-size: 12px; }
+.live-row { display: flex; align-items: center; gap: 8px; }
+.live .dot { background: #e5484d; animation: pulse 1.6s ease-in-out infinite; }
+.live.warn .dot { background: var(--warn); animation: none; }
+.live-title { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.live.ask .live-title { font-weight: 500; }
+.live .btn { height: 26px; }
+.live-hint { padding: 0 6px 4px 16px; color: var(--warn); }
+.live-lines { display: grid; gap: 2px; padding: 6px 8px; margin-right: 6px; border-radius: 6px; background: var(--surface); color: var(--muted); }
+.live-lines p { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.live-lines strong { color: var(--text); font-weight: 500; }
+.last-time { padding: 0 6px 4px 4px; }
+.last-time summary { cursor: pointer; font-weight: 500; }
+.last-time ul { list-style: none; padding: 4px 0 0; margin: 0; display: grid; gap: 4px; }
+.last-time label { display: flex; gap: 6px; align-items: flex-start; cursor: pointer; }
+.last-time input { margin-top: 2px; accent-color: var(--accent); }
+@keyframes pulse { 50% { opacity: .35; } }
+
+.latest { display: grid; gap: 12px; margin: 12px 14px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.latest h2 { margin-top: 2px; font-size: 15px; line-height: 1.3; }
+.latest .md { max-height: 230px; overflow: auto; padding-right: 4px; }
+.eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--accent); }
+.empty-title { font-weight: 600; }
+.actions { display: flex; gap: 8px; }
+.actions .btn { flex: 1; }
+
+.section { display: grid; gap: 10px; padding: 4px 14px 16px; }

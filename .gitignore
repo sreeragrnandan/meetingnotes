@@ -1,0 +1,26 @@
+# Build output (store/package.ps1)
+dist/
+*.zip
+
+# Chrome extension packaging: the .pem is your signing key, never publish it
+*.pem
+*.crx
+
+# AI agent guides (kept local)
+AGENTS.md
+CLAUDE.md
+.claude/
+
+# Secrets
+.env
+.env.*
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
