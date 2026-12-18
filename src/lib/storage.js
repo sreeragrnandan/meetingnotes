@@ -1,15 +1,15 @@
 // All persistence. Everything lives in chrome.storage.local (never synced).
-// Keys: settings, geminiKey, notesIndex (list metadata), note:<id> (full note), live ({tabId: session}).
+// Keys: settings, geminiKey, claudeKey, notesIndex (list metadata), note:<id> (full note), live ({tabId: session}).
 // Exception: pending ask-mode questions live in chrome.storage.session (see getAsks).
 const local = chrome.storage.local;
 
 export const DEFAULTS = {
   mode: 'always',                    // 'always' | 'ask' | 'off'
-  provider: 'ollama',                // 'chrome' (built-in AI) | 'ollama' | 'gemini'; install picks 'chrome' if it can run
-  localEngine: '',                   // last on-device engine picked ('chrome' | 'ollama'), restored when leaving Cloud
+  provider: 'ollama',                // 'ollama' | 'gemini' | 'claude'
   ollamaUrl: 'http://localhost:11434',
   ollamaModel: '',                   // '' = first installed model
   geminiModel: 'gemini-flash-latest',
+  claudeModel: 'claude-opus-5-5',
   autoNotes: true,                   // false = save transcript only; AI notes on demand ("Write notes")
   style: 'general',                  // note style, see STYLES in prompt.js
   instructions: '',                  // extra instructions for every note
@@ -30,7 +30,9 @@ function locked(fn) {
 /* ---------- settings ---------- */
 export async function getSettings() {
   const { settings } = await local.get('settings');
-  return { ...DEFAULTS, ...settings };
+  const s = { ...DEFAULTS, ...settings };
+  if (!['gemini', 'claude'].includes(s.provider)) s.provider = 'ollama'; // also maps the removed 'chrome' engine
+  return s;
 }
 export async function setSettings(patch) {
   const next = { ...(await getSettings()), ...patch };
@@ -39,6 +41,8 @@ export async function setSettings(patch) {
 }
 export const getGeminiKey = async () => (await local.get('geminiKey')).geminiKey || '';
 export const setGeminiKey = key => (key ? local.set({ geminiKey: key }) : local.remove('geminiKey'));
+export const getClaudeKey = async () => (await local.get('claudeKey')).claudeKey || '';
+export const setClaudeKey = key => (key ? local.set({ claudeKey: key }) : local.remove('claudeKey'));
 
 /* ---------- notes ---------- */
 // note: { id, title, meetingName, platform, url, startedAt, endedAt, participants[], transcript, transcriptPurged,

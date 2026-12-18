@@ -1,10 +1,10 @@
-// AI search results ("#ask" route of the history page). Search logic lives in lib/ask.js.
+// AI search results ("#ask" route of Your board, the history page). Search logic lives in lib/ask.js.
 import { askNotes } from '../lib/ask.js';
 import { getSettings } from '../lib/storage.js';
 import { renderMarkdown } from '../lib/markdown.js';
 import { h, fmtDate } from '../ui/util.js';
 
-const ENGINE = { chrome: 'Chrome AI', ollama: 'Ollama', gemini: 'Gemini' };
+const ENGINE = { ollama: 'Ollama', gemini: 'Gemini', claude: 'Claude' };
 
 let state = null; // { question, status: loading|done|error, answer, sources, error, engine }
 let rerender = () => {};

@@ -1,4 +1,4 @@
-// Backup & restore of all notes as one JSON file (the Gemini key is never exported). mountBackup(containerEl).
+// Backup & restore of all notes as one JSON file (API keys are never exported). mountBackup(containerEl).
 import { getAllNotes, getNote, saveNotes } from '../lib/storage.js';
 import { h, downloadText } from './util.js';
 

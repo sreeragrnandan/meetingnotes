@@ -3,7 +3,7 @@
   border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px);
 }
 .brand { display: flex; align-items: center; gap: 8px; width: 264px; font-size: 14px; font-weight: 600; }
-.searchbar { display: flex; flex: 1; gap: 8px; max-width: 560px; }
+.searchbar { display: flex; flex: 1; gap: 8px; min-width: 0; max-width: 560px; }
 #search { flex: 1; }
 #ask { flex: none; height: 32px; color: var(--accent); }
 
@@ -15,6 +15,9 @@
 .source .ref { display: grid; place-items: center; min-width: 22px; height: 22px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600; }
 .source-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; }
 #open-settings { margin-left: auto; }
+.topbar .support { --neu-base: var(--bg); margin: 0 0 0 auto; padding: 0; border: 0; white-space: nowrap; }
+.topbar .support + #open-settings { margin-left: 0; }
+@media (max-width: 1200px) { .topbar .support { display: none; } .topbar .support + #open-settings { margin-left: auto; } }
 
 .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); }
 .list { position: sticky; top: 56px; height: calc(100vh - 56px); overflow: auto; padding: 8px 10px 24px; border-right: 1px solid var(--border); }

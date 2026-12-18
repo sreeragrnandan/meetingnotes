@@ -1,5 +1,4 @@
 // Google Meet adapter. All Meet DOM knowledge lives here; when Google changes the UI, fix only this file.
-// Contract: see AGENTS.md ("Adapter contract").
 globalThis.MN_ADAPTER = {
   platform: 'meet',
   captionsHint: 'Turn on captions so notes can be taken: click the 文A (captions) button → Turn on captions, or press C.',

@@ -1,10 +1,8 @@
 // Service worker: routes messages, asks (ask mode), toolbar badge, finalizes meetings, recovers after restarts.
-import { getSettings, setSettings, getLive, getLiveAll, putLive, takeLive, takeLiveWhere, getAsks, setAsk, purgeTranscripts } from '../lib/storage.js';
+import { getSettings, getLive, getLiveAll, putLive, takeLive, takeLiveWhere, getAsks, setAsk, purgeTranscripts } from '../lib/storage.js';
 import { finalize, generate, recoverInterrupted, notify } from './notes.js';
 import { assess } from './coach.js';
 import { openHistory } from '../lib/open.js';
-import { listModels } from '../lib/providers/ollama.js';
-import { status as chromeAIStatus } from '../lib/providers/chrome.js';
 
 const EXT_ORIGIN = chrome.runtime.getURL('');
 const STALE_MS = 10 * 60e3; // a live session not updated for this long has lost its tab
@@ -107,16 +105,9 @@ chrome.tabs.onRemoved.addListener(async tabId => {
 });
 
 chrome.runtime.onInstalled.addListener(({ reason }) => {
-  const rules = allowOllamaOrigin();
-  if (reason === 'install') rules.then(pickEngine).catch(console.warn).finally(() => openHistory().catch(console.warn));
+  allowOllamaOrigin();
+  if (reason === 'install') openHistory().catch(console.warn);
 });
-
-// First install: keep Ollama if it is already set up, else use Chrome's built-in AI when this device can run it.
-async function pickEngine() {
-  const { ollamaUrl } = await getSettings();
-  if ((await listModels(ollamaUrl).catch(() => [])).length) return;
-  if (['available', 'downloadable', 'downloading'].includes(await chromeAIStatus())) await setSettings({ provider: 'chrome', localEngine: 'chrome' });
-}
 
 // Browser restarted: every session that was live is over.
 chrome.runtime.onStartup.addListener(async () => {

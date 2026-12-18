@@ -3,7 +3,8 @@
 // Routes: #<noteId>, #ask (ask-view.js), #actions (actions-view.js).
 import { listNotes, getNote, saveNote, deleteNote, getAllNotes } from '../lib/storage.js';
 import { previousInSeries, seriesCount, seriesName } from '../lib/series.js';
-import { mountSettings } from '../ui/settings.js';
+import { mountSettings, supportLine } from '../ui/settings.js';
+import { glanceList } from '../ui/brand.js';
 import { mountBackup } from '../ui/backup.js';
 import { editor } from '../ui/editor.js';
 import { $, h, fmtTime, fmtDate, dayLabel, copyText, downloadText } from '../ui/util.js';
@@ -16,6 +17,7 @@ import { renameSpeakers } from './speakers.js';
 
 let index = [];
 let query = '';
+let asked = ''; // last question sent to AI search: it doesn't filter the list (a whole question matches no note)
 let fullText = null; // { id: lowercased notes + transcript }, loaded on first search
 let viewToken = 0;
 let editing = null;          // { id, part: 'notes'|'transcript', dirty() } while an editor is open
@@ -26,7 +28,7 @@ const isActions = () => location.hash === '#actions';
 const selected = () => (isAsk() || isActions() ? '' : decodeURIComponent(location.hash.slice(1)) || index[0]?.id || '');
 
 function renderList() {
-  const q = query.trim().toLowerCase();
+  const q = query.trim() === asked ? '' : query.trim().toLowerCase();
   const items = q ? index.filter(m => m.title.toLowerCase().includes(q) || fullText?.[m.id]?.includes(q)) : index;
   const current = selected();
   const out = [];
@@ -39,7 +41,7 @@ function renderList() {
       h('span', { class: 'item-meta' }, `${platformName(m)} · ${fmtTime(m.startedAt)}`,
         m.status !== 'done' && h('span', { class: 'badge ' + m.status, text: STATUS[m.status] }))));
   }
-  if (!items.length) out.push(h('p', { class: 'muted pad', text: q ? 'No matching notes.' : 'No notes yet.' }));
+  if (!items.length) out.push(h('p', { class: 'muted pad', text: q ? 'No matching notes. Press Enter to ask AI.' : 'No notes yet.' }));
   $('#list').replaceChildren(...out);
 }
 
@@ -151,11 +153,12 @@ function transcriptEditor(note) {
 
 function welcome() {
   const settings = h('div', { class: 'card' });
-  mountSettings(settings);
+  mountSettings(settings, { support: false }); // the header already shows it
   return h('div', { class: 'welcome' },
-    h('h1', { text: 'Your meeting notes will live here' }),
+    h('h1', { text: 'Welcome to your board' }),
+    glanceList(),
     h('ol', { class: 'steps' },
-      h('li', {}, h('strong', { text: 'Pick an AI engine below.' }), ' On device is free and private. Cloud uses Gemini: faster, and needs a free key.'),
+      h('li', {}, h('strong', { text: 'Pick an AI engine below.' }), ' Ollama is free and fully private. Gemini (free key) and Claude (paid key) run in the cloud.'),
       h('li', {}, h('strong', { text: 'Join a Google Meet, Zoom or Teams call' }), ' in this browser. Captions turn on automatically. Please let the others know you take AI notes.'),
       h('li', {}, h('strong', { text: 'Leave the call.' }), ' Notes are written automatically. Press Alt+Shift+N anytime for the latest one.'),
       h('li', {}, h('strong', { text: 'Ask across meetings.' }), ' Type a question in the search box above and press Enter.')),
@@ -199,6 +202,8 @@ $('#search').addEventListener('input', e => {
 function ask() {
   const question = query.trim();
   if (!question) return $('#search').focus();
+  asked = question;
+  renderList();
   if (!isAsk()) location.hash = 'ask';
   runAsk(question, renderView);
 }
@@ -211,7 +216,8 @@ addEventListener('keydown', e => {
 const settingsDialog = $('#settings-dialog');
 $('#open-settings').addEventListener('click', () => settingsDialog.showModal());
 $('#close-settings').addEventListener('click', () => settingsDialog.close());
-mountSettings($('#settings'));
+$('#support').replaceWith(supportLine('inline'));
+mountSettings($('#settings'), { support: false });
 mountBackup($('#backup'));
 
 chrome.storage.onChanged.addListener((changes, area) => {

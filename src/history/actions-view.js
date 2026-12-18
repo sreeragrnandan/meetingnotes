@@ -1,4 +1,4 @@
-// "#actions" route: every action item across all meetings, grouped by meeting, tickable.
+// "#actions" route ("Action items" page of Your board): every action item across all meetings, grouped by meeting, tickable.
 import { getAllNotes } from '../lib/storage.js';
 import { extractTasks } from '../lib/tasks.js';
 import { renderInline } from '../lib/markdown.js';

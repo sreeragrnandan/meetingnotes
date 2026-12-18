@@ -1,5 +1,5 @@
 // Zoom web client adapter (app.zoom.us/wc/…, "Join from your browser"). All Zoom DOM knowledge lives here.
-// Contract: see AGENTS.md ("Adapter contract"). Not for the Zoom desktop app.
+// Not for the Zoom desktop app.
 // Runs in all frames (the meeting UI may sit in an iframe); only the frame that shows the call captures.
 // Zoom shows captions two ways:
 //   - "View full transcript" panel: one item per turn WITH speaker names (preferred when open)

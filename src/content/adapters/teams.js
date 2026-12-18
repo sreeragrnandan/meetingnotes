@@ -1,5 +1,4 @@
 // Microsoft Teams (web) adapter. All Teams DOM knowledge lives here; when Microsoft changes the UI, fix only this file.
-// Contract: see AGENTS.md ("Adapter contract").
 globalThis.MN_ADAPTER = {
   platform: 'teams',
   captionsHint: 'Turn on live captions so notes can be taken: More (…) → Language and speech → Show live captions.',

@@ -11,8 +11,9 @@ New-Item -ItemType Directory -Force $dist | Out-Null
 $zipPath = Join-Path $dist "meeting-notes-$version.zip"
 if (Test-Path $zipPath) { Remove-Item $zipPath }
 
-# Only the extension itself: no docs, store/ or dist/.
+# Only the extension itself (plus LICENSE and NOTICE, which Apache 2.0 asks to ship): no docs, store/ or dist/.
 $files = @(Get-Item (Join-Path $root 'manifest.json')) +
+         @(Get-Item (Join-Path $root 'LICENSE'), (Join-Path $root 'NOTICE')) +
          @(Get-ChildItem (Join-Path $root 'icons') -Recurse -File) +
          @(Get-ChildItem (Join-Path $root 'src') -Recurse -File)
 

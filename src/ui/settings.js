@@ -1,11 +1,12 @@
 // Settings panel, mounted by both the popup and the history page: mountSettings(containerEl).
-import { getSettings, setSettings, getGeminiKey, setGeminiKey } from '../lib/storage.js';
+import { getSettings, setSettings, getGeminiKey, setGeminiKey, getClaudeKey, setClaudeKey } from '../lib/storage.js';
 import { listModels } from '../lib/providers/ollama.js';
-import { verifyKey, KEY_URL } from '../lib/providers/gemini.js';
-import { status as chromeStatus, download as chromeDownload, APPROX_BYTES } from '../lib/providers/chrome.js';
+import { verifyKey as verifyGemini, KEY_URL as GEMINI_KEY_URL } from '../lib/providers/gemini.js';
+import { verifyKey as verifyClaude, KEY_URL as CLAUDE_KEY_URL, DEFAULT_MODEL as CLAUDE_MODEL } from '../lib/providers/claude.js';
 import { STYLES } from '../lib/prompt.js';
 import { h } from './util.js';
 import { ollamaGuide } from './ollama-setup.js';
+import { aboutBody } from './brand.js';
 
 const MODES = [['always', 'Always'], ['ask', 'Ask each time'], ['off', 'Off']];
 const MODE_HINT = {
@@ -18,30 +19,58 @@ const AUTO_HINT = {
   false: 'Only the transcript is saved; nothing is sent to an AI. Click "Write notes" on a meeting whenever you want notes.',
 };
 const DONATE_URL = 'https://buymeacoffee.com/sreeragrnandan';
-const AWAIT_KEY = 'mn:awaitKey'; // set when the user leaves to get a key; reopening resumes the dialog
-
-const WHERE = [['device', 'On device'], ['cloud', 'Cloud']];
-const WHERE_HINT = {
-  device: 'Free and private. Meetings never leave this computer.',
-  cloud: 'Faster, with better notes for long or non-English meetings. Transcripts are sent to Google.',
+const AWAIT_KEY = 'mn:awaitKey'; // engine whose key page the user opened; reopening resumes that key dialog
+const ENGINES = {
+  ollama: ['Ollama', 'on your computer, free & private'],
+  gemini: ['Gemini', 'Google cloud, fastest, free key'],
+  claude: ['Claude', 'Anthropic cloud, pay-as-you-go key'],
 };
-const CHROME_NEEDS = 'It needs Windows 10/11, macOS 13+, Linux or a Chromebook Plus, 22 GB of free disk space, ' +
-  'and a graphics card with more than 4 GB of memory (or 16 GB of RAM).';
-const CHROME_LANGS = 'Works offline. Best for meetings in English, Spanish, Japanese, German or French; ' +
-  'for other languages or very long meetings, Gemini writes better notes.';
+// Cloud engines that need an API key: what the key dialog says and how it checks/saves the key.
+const KEYS = {
+  gemini: {
+    name: 'Gemini', url: GEMINI_KEY_URL, site: 'Open Google AI Studio ↗', create: 'Create API key',
+    intro: 'Gemini needs a free API key from Google AI Studio. It takes about a minute.',
+    privacy: 'Transcripts are sent to Google to write the notes.',
+    verify: verifyGemini, save: setGeminiKey,
+  },
+  claude: {
+    name: 'Claude', url: CLAUDE_KEY_URL, site: 'Open the Claude Console ↗', create: 'Create Key',
+    intro: "Claude needs an API key from the Claude Console. It's pay-as-you-go: roughly 10–20¢ for an hour-long meeting with the default model.",
+    privacy: 'Transcripts are sent to Anthropic to write the notes. Usage is billed to your Anthropic account.',
+    verify: verifyClaude, save: setClaudeKey,
+  },
+};
 
 const dot = kind => h('span', { class: 'dot ' + kind });
 const hint = text => h('p', { class: 'hint', text });
-const gb = n => `${+(n / 1e9).toFixed(1)} GB`;
 
-/** "Meeting Notes is free… ☕ Buy me a coffee". The popup shows it under its header instead of in settings. */
+/** "Meeting Notes is free. If it saves you time, you can" … ☕ buy me a coffee." as one sentence with an inline link. The popup shows it under its header instead of in settings. */
 export const supportLine = (extraClass = '') =>
-  h('p', { class: 'support ' + extraClass }, 'Meeting Notes is free. Enjoying it? ',
-    h('a', { href: DONATE_URL, target: '_blank', rel: 'noopener', text: '☕ Buy me a coffee' }));
+  h('p', { class: 'support ' + extraClass },
+    'Meeting Notes is free. If it saves you time, you can ',
+    magnetic(h('a', { class: 'coffee', href: DONATE_URL, target: '_blank', rel: 'noopener' }, h('span', { text: '☕ buy me a coffee' }))));
+
+/** Wraps el in a slightly larger area; while the pointer is inside, el leans toward it and its label a bit further. */
+function magnetic(el) {
+  const area = h('span', { class: 'magnet' }, el);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return area;
+  const move = (x, y) => {
+    el.style.transform = x || y ? `translate(${x}px, ${y}px)` : '';
+    el.firstChild.style.transform = x || y ? `translate(${x * 0.4}px, ${y * 0.4}px)` : '';
+  };
+  const clamp = (v, max) => Math.max(-max, Math.min(max, v));
+  area.addEventListener('pointermove', e => {
+    const r = el.getBoundingClientRect();
+    el.classList.add('pulling');
+    move(clamp((e.clientX - r.left - r.width / 2) * 0.25, 6), clamp((e.clientY - r.top - r.height / 2) * 0.35, 4));
+  });
+  area.addEventListener('pointerleave', () => { el.classList.remove('pulling'); move(0, 0); }); // springs back
+  return area;
+}
 
 export async function mountSettings(root, { support = true } = {}) {
   let s = await getSettings();
-  let hasKey = !!(await getGeminiKey());
+  const hasKey = { gemini: !!(await getGeminiKey()), claude: !!(await getClaudeKey()) };
   const openGroups = {};
 
   const update = async patch => { s = await setSettings(patch); render(); };
@@ -67,106 +96,26 @@ export async function mountSettings(root, { support = true } = {}) {
           h('p', { class: 'hint', text: AUTO_HINT[s.autoNotes] }))),
       h('div', { class: 'field' },
         h('div', { class: 'label', text: 'AI engine' }),
-        h('div', { class: 'seg', role: 'group', 'aria-label': 'Where AI runs' },
-          WHERE.map(([value, label]) => h('button', {
-            type: 'button', text: label, 'aria-pressed': String(where() === value),
-            onclick: () => pickEngine(value === 'cloud' ? 'gemini' : localEngine()),
-          }))),
-        hint(WHERE_HINT[where()]),
-        s.provider === 'chrome' ? chromeCard() : s.provider === 'gemini' ? geminiCard() : ollamaCard()),
+        h('div', { class: 'engines', role: 'radiogroup', 'aria-label': 'AI engine' },
+          Object.keys(ENGINES).map(v => v !== s.provider ? pickCard(v) : v === 'ollama' ? ollamaCard() : cloudCard(v)))),
       personalize(),
       privacy(),
-      advanced());
+      advanced(),
+      group('about', 'About', aboutBody()));
   }
 
-  // Two choices in the UI: On device (Chrome AI or Ollama, switchable inside the card) and Cloud (Gemini).
-  const where = () => (s.provider === 'gemini' ? 'cloud' : 'device');
-  const localEngine = () => s.localEngine || (globalThis.LanguageModel ? 'chrome' : 'ollama');
-  const switchTo = (value, label) => h('button', { type: 'button', class: 'link', text: label, onclick: () => pickEngine(value) });
+  // Both engines stay visible: the picked one is a full card, the other a one-line choice.
+  const engineHead = (value, on) => h('div', { class: 'engine-head' },
+    h('span', { class: 'pick-title' }, h('span', { class: 'radio' + (on ? ' on' : '') }),
+      h('strong', { text: ENGINES[value][0] }), h('span', { class: 'muted', text: ' · ' + ENGINES[value][1] })));
+  const pickCard = value => h('button', {
+    type: 'button', class: 'engine pick', role: 'radio', 'aria-checked': 'false', onclick: () => pickEngine(value),
+  }, engineHead(value, false));
 
   async function pickEngine(value) {
     if (value === s.provider) return;
-    if (value === 'gemini' && !hasKey && !(await askKey())) return;
-    update({ provider: value, ...(value === 'gemini' ? {} : { localEngine: value }) });
-  }
-
-  // Chrome's on-device model: why it can't run, a one-click download with progress, or ready.
-  // Re-checks every 4 s while downloading so it notices completion by itself.
-  function chromeCard() {
-    const status = h('div', { class: 'status' }, h('span', { class: 'spinner sm' }), 'Checking Chrome AI…');
-    const extra = h('div', { class: 'stack' });
-    const card = h('div', { class: 'engine active' },
-      h('div', { class: 'engine-head' },
-        h('span', {}, h('strong', { text: 'Chrome AI' }), h('span', { class: 'muted', text: ' · built into Chrome' })),
-        switchTo('ollama', 'Use Ollama instead')),
-      status,
-      extra);
-    // A determinate bar once Chrome reports progress; until then the native indeterminate animation.
-    const bar = h('progress', { class: 'bar', max: 100, 'aria-label': 'AI model download' });
-    let kind = null;    // see chromeStatus()
-    let pct = -1;       // download progress 0–100; -1 = not known yet
-    let bytes = null;   // { loaded, total } when Chrome reports real sizes
-    let error = '';
-    let busy = false;   // this page is attached to the download: ignore stale 'downloadable' answers
-    let canJoin = true; // attaching to a download started elsewhere failed once: don't retry
-    let timer = 0;
-
-    async function check() {
-      clearTimeout(timer);
-      const next = await chromeStatus();
-      if (next === 'downloadable' || next === 'downloading') timer = setTimeout(() => card.isConnected && check(), 4000);
-      // Redraw only on change; while attached to a download, ignore stale 'downloadable' answers.
-      if (next !== kind && !(busy && next !== 'available')) { kind = next; draw(); }
-      // Draw first: follow() sets busy, which would block the redraw above.
-      if (next === 'downloading' && !busy && canJoin) follow(true); // started earlier (or by Chrome): get its progress
-    }
-
-    function draw() {
-      if (kind === 'missing') {
-        status.replaceChildren(dot('err'), 'This Chrome has no built-in AI.');
-        extra.replaceChildren(hint('Update Chrome (Menu → Help → About Google Chrome), use Ollama instead, or pick Cloud.'));
-      } else if (kind === 'unavailable') {
-        status.replaceChildren(dot('err'), "This computer can't run Chrome's built-in AI.");
-        extra.replaceChildren(hint(CHROME_NEEDS + ' Use Ollama instead, or pick Cloud.'));
-      } else if (kind === 'downloadable') {
-        status.replaceChildren(dot('warn'), 'Needs a one-time download.');
-        extra.replaceChildren(...[
-          h('button', { type: 'button', class: 'btn primary', text: 'Download AI model', onclick: () => follow(false) }),
-          hint(`Chrome downloads the model once (about ${gb(APPROX_BYTES)}, best on Wi-Fi). After that it works offline.`),
-          error && h('p', { class: 'err', text: error }),
-        ].filter(Boolean));
-      } else if (kind === 'downloading') {
-        const size = bytes ? `${gb(bytes.loaded)} of ${gb(bytes.total)}` : `~${gb(pct / 100 * APPROX_BYTES)} of ~${gb(APPROX_BYTES)}`;
-        status.replaceChildren(pct >= 0 ? `Downloading the AI model… ${pct}% · ${size}` : 'Downloading the AI model…');
-        if (pct >= 0) bar.value = pct;
-        else bar.removeAttribute('value');
-        extra.replaceChildren(bar, hint('You can close this. Chrome keeps downloading in the background.'));
-      } else {
-        status.replaceChildren(dot('ok'), 'Ready · runs on this computer');
-        extra.replaceChildren(hint(CHROME_LANGS));
-      }
-    }
-
-    // Starts the download (button click) or attaches to one already running (join), reporting progress.
-    async function follow(join) {
-      busy = true;
-      if (!join) { kind = 'downloading'; error = ''; pct = 0; draw(); }
-      try {
-        await chromeDownload((p, b) => {
-          pct = Math.min(100, Math.round(p * 100));
-          bytes = b;
-          if (kind === 'downloading') draw();
-        });
-      } catch (err) {
-        if (join) canJoin = false; // keep the indeterminate bar and the 4 s re-check
-        else { error = `The download didn't start (${err?.message || err}). Try again.`; kind = null; }
-      }
-      busy = false;
-      check();
-    }
-
-    check();
-    return card;
+    if (KEYS[value] && !hasKey[value] && !(await askKey(value))) return;
+    update({ provider: value });
   }
 
   // Shows status + the install guide until Ollama is ready; re-checks every 4 s so it notices the install by itself.
@@ -174,9 +123,7 @@ export async function mountSettings(root, { support = true } = {}) {
     const status = h('div', { class: 'status' }, h('span', { class: 'spinner sm' }), 'Checking Ollama…');
     const guideSlot = h('div');
     const card = h('div', { class: 'engine active' },
-      h('div', { class: 'engine-head' },
-        h('span', {}, h('strong', { text: 'Ollama' }), h('span', { class: 'muted', text: ' · free app, more models' })),
-        switchTo('chrome', 'Use Chrome AI instead')),
+      engineHead('ollama', true),
       status,
       guideSlot);
     let kind = null; // '' ready | 'missing' | 'nomodel' | 'blocked'
@@ -217,25 +164,27 @@ export async function mountSettings(root, { support = true } = {}) {
     return card;
   }
 
-  function geminiCard() {
+  // Gemini or Claude: key status with Change / Remove.
+  function cloudCard(value) {
     return h('div', { class: 'engine active' },
-      h('div', { class: 'engine-head' },
-        h('span', {}, h('strong', { text: 'Gemini' }), h('span', { class: 'muted', text: ' · free key from Google AI Studio' }))),
+      engineHead(value, true),
       h('div', { class: 'status' }, dot('ok'), 'API key saved ·',
-        h('button', { type: 'button', class: 'link', text: 'Change', onclick: () => askKey() }), '·',
-        h('button', { type: 'button', class: 'link', text: 'Remove', onclick: removeKey })));
+        h('button', { type: 'button', class: 'link', text: 'Change', onclick: () => askKey(value) }), '·',
+        h('button', { type: 'button', class: 'link', text: 'Remove', onclick: () => removeKey(value) })),
+      hint(KEYS[value].privacy));
   }
 
-  async function askKey() {
-    const ok = await keyDialog().open();
-    if (ok) { hasKey = true; render(); }
+  async function askKey(value) {
+    const ok = await keyDialog(value).open();
+    if (ok) { hasKey[value] = true; render(); }
     return ok;
   }
 
-  async function removeKey() {
-    await setGeminiKey('');
-    hasKey = false;
-    await update({ provider: localEngine() });
+  async function removeKey(value) {
+    await KEYS[value].save('');
+    hasKey[value] = false;
+    if (s.provider === value) await update({ provider: 'ollama' });
+    else render();
   }
 
   // Collapsible groups keep the popup short; open state survives re-renders.
@@ -304,35 +253,42 @@ export async function mountSettings(root, { support = true } = {}) {
       field('Gemini model', s.geminiModel, {
         placeholder: 'gemini-flash-latest',
         save: v => { update({ geminiModel: v.replace(/^models\//, '') || 'gemini-flash-latest' }); },
+      }),
+      field('Claude model', s.claudeModel, {
+        placeholder: CLAUDE_MODEL,
+        hint: 'e.g. claude-sonnet-5-5 or claude-haiku-5-5 cost less per meeting.',
+        save: v => { update({ claudeModel: v || CLAUDE_MODEL }); },
       }));
   }
 
   render();
 
-  // User went to AI Studio for a key and came back: continue where they left off.
-  if (!hasKey && localStorage.getItem(AWAIT_KEY)) {
+  // User went to get a key and came back: continue where they left off ('1' = older builds, Gemini).
+  const waiting = { 1: 'gemini' }[localStorage.getItem(AWAIT_KEY)] || localStorage.getItem(AWAIT_KEY);
+  if (KEYS[waiting] && !hasKey[waiting]) {
     localStorage.removeItem(AWAIT_KEY);
-    if (await askKey()) update({ provider: 'gemini' });
+    if (await askKey(waiting)) update({ provider: waiting });
   }
 }
 
-/* ---------- Gemini key dialog (one per page) ---------- */
-let dialog = null;
+/* ---------- API key dialog (one per engine per page) ---------- */
+const dialogs = {};
 
-function keyDialog() {
-  if (dialog) return dialog;
+function keyDialog(kind) {
+  if (dialogs[kind]) return dialogs[kind];
+  const k = KEYS[kind];
   let resolve = () => {};
   const input = h('input', { class: 'input', type: 'password', placeholder: 'Paste your API key', autocomplete: 'off', spellcheck: false });
   const err = h('p', { class: 'err' });
   const save = h('button', { class: 'btn primary', type: 'submit', text: 'Save key' });
   const el = h('dialog', { class: 'dialog' },
     h('form', { onsubmit: submit },
-      h('h2', { text: 'Connect Gemini' }),
-      h('p', { class: 'muted', text: 'Gemini needs a free API key from Google AI Studio. It takes about a minute.' }),
+      h('h2', { text: 'Connect ' + k.name }),
+      h('p', { class: 'muted', text: k.intro }),
       h('ol', {},
         h('li', {},
-          h('a', { href: KEY_URL, target: '_blank', rel: 'noopener', text: 'Open Google AI Studio ↗', onclick: () => localStorage.setItem(AWAIT_KEY, '1') }),
-          ' and click ', h('strong', { text: 'Create API key' }), '.'),
+          h('a', { href: k.url, target: '_blank', rel: 'noopener', text: k.site, onclick: () => localStorage.setItem(AWAIT_KEY, kind) }),
+          ' and click ', h('strong', { text: k.create }), '.'),
         h('li', { text: 'Copy the key and paste it here:' })),
       input,
       err,
@@ -353,15 +309,15 @@ function keyDialog() {
     save.disabled = true;
     save.textContent = 'Checking…';
     err.textContent = '';
-    const ok = await verifyKey(key).catch(() => false);
+    const ok = await k.verify(key).catch(() => false);
     save.disabled = false;
     save.textContent = 'Save key';
     if (!ok) return (err.textContent = "That key didn't work. Make sure you copied all of it.");
-    await setGeminiKey(key);
+    await k.save(key);
     el.close('ok');
   }
 
-  return (dialog = {
+  return (dialogs[kind] = {
     open: () => new Promise(r => {
       resolve = r;
       input.value = '';

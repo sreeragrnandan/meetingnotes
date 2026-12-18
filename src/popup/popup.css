@@ -1,5 +1,5 @@
 html { min-height: 480px; }
-body { width: 360px; }
+body { width: 440px; } /* wide enough for the support sentence + coffee pill on one line */
 .pinned { position: sticky; top: 0; z-index: 10; }
 .bar { display: flex; align-items: center; gap: 8px; padding: 10px 8px 10px 14px; border-bottom: 1px solid var(--border); background: var(--surface); }
 .bar h1 { flex: 1; font-size: 14px; }

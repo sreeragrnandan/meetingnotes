@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- 1280×800 store canvas for the 440px toolbar popup: a short caption on the left, the real popup on the right. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Popup frame</title>
+<style>
+  :root { --bg1: #eef0ff; --bg2: #f7f7f5; --text: #1b1b1f; --muted: #5d5d68; --accent: #4f46e5; --edge: rgba(20, 20, 40, .12); }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg1: #1d1b3a; --bg2: #121215; --text: #ececf1; --muted: #a3a3ae; --accent: #8c86ff; --edge: rgba(255, 255, 255, .08); }
+  }
+  html, body { margin: 0; width: 1280px; height: 800px; overflow: hidden; }
+  body {
+    display: flex; align-items: center; justify-content: center; gap: 96px;
+    background: radial-gradient(1200px 700px at 15% 20%, var(--bg1), var(--bg2));
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text);
+  }
+  .copy { width: 440px; }
+  .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 12px; }
+  h1 { font-size: 40px; line-height: 1.15; letter-spacing: -.02em; margin: 0 0 18px; }
+  p { margin: 0; color: var(--muted); font-size: 18px; }
+  .popup {
+    width: 440px; height: 600px; border: 0; border-radius: 12px; background: transparent;
+    box-shadow: 0 0 0 1px var(--edge), 0 24px 60px rgba(0, 0, 0, .28);
+  }
+</style>
+</head>
+<body>
+  <div class="copy">
+    <p class="eyebrow">Free · Open source · Local-first</p>
+    <h1>Notes while you meet, nothing on screen</h1>
+    <p>The popup shows what's being captured and last week's open action items. Nothing is added to the meeting page, so screen shares stay clean.</p>
+  </div>
+  <iframe class="popup" src="/src/popup/popup.html?shot=popup" title="Popup"></iframe>
+</body>
+</html>
