@@ -2,6 +2,9 @@
 dist/
 *.zip
 
+# Demo video (made by store/video/kit/make.py, hosted on YouTube)
+store/video/*.mp4
+
 # Chrome extension packaging: the .pem is your signing key, never publish it
 *.pem
 *.crx

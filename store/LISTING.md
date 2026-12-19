@@ -29,7 +29,7 @@ When you leave a call, AI writes a summary, key points, decisions, action items 
 
 AT A GLANCE
 • Free: no account or subscription.
-• Open source (Apache 2.0): anyone can read the code.
+• Open source (Apache 2.0): read the code at https://github.com/sreeragrnandan/meetingnotes
 • Stored on your computer: notes and transcripts are kept only in your browser. The extension doesn't use any o10d servers or analytics.
 • Local AI with Ollama: with Ollama, a free AI on your own computer, the extension sends nothing off your computer.
 • Optional cloud AI: you can pick Gemini (free key from Google AI Studio) or Claude (your own paid Anthropic key) instead. If you do, transcripts are sent to Google or Anthropic to write the notes.
@@ -54,6 +54,7 @@ The extension reads the live captions Meet, Zoom and Teams show on screen. Pleas
 Works in the browser versions of Google Meet, Zoom ("Join from your browser") and Microsoft Teams, including installed Meet app windows. Not the Zoom or Teams desktop apps.
 
 Meeting Notes is free. If it saves you time: https://buymeacoffee.com/sreeragrnandan
+Source code, bug reports and ideas: https://github.com/sreeragrnandan/meetingnotes
 Made by o10d · https://www.o10d.com
 ```
 
@@ -61,6 +62,7 @@ Made by o10d · https://www.o10d.com
 - Store icon 128×128: `icons/icon128.png`
 - Screenshots (1–5, **1280×800**): ready-made in `store/screenshots/light/` and `store/screenshots/dark/` (popup, Your board with a note, AI search, Assess my contribution, Settings). They use a made-up sample meeting. Regenerate after UI changes with `python store/screenshots/kit/make.py`.
 - Small promo tile 440×280: `store/promo-440x280.png`
+- Promo video: make `store/video/meeting-notes-demo.mp4` with `python store/video/kit/make.py`, upload it to YouTube, and paste the YouTube link in **Global promo video**. It uses the same made-up sample meeting and original music.
 
 **Official URL / Homepage:** https://www.o10d.com. Verify the domain in Google Search Console and link it in the developer dashboard so the listing shows o10d.com as a verified publisher.
 **Support URL:** https://github.com/sreeragrnandan/meetingnotes/issues (or a contact page on o10d.com). Don't use the donation link here; it belongs in the description.

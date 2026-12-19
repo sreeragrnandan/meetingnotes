@@ -1,6 +1,14 @@
 // Made-up sample data for the Chrome Web Store screenshots. Fictional team, fictional product ("Fernpost").
-// The running joke: the office coffee machine. Dates are relative to "now" so the screenshots always look recent.
+// The running joke: the office coffee machine. The clock is fixed to Friday 18 December 2026, so weekdays
+// always match the dates in the text (Tuesday 5 January 2027 is the launch). The demo video sets its own clock via __NOW.
 (() => {
+  const RealDate = Date, base = new RealDate(2026, 11, 18, 10, 12).getTime(), loaded = RealDate.now();
+  const nowMs = window.__NOW || (() => base + RealDate.now() - loaded);
+  window.Date = class extends RealDate {
+    constructor(...a) { if (a.length) super(...a); else super(nowMs()); }
+    static now() { return nowMs(); }
+  };
+
   const DAY = 864e5, MIN = 60e3;
   const at = (daysAgo, h, m = 0) => { const d = new Date(Date.now() - daysAgo * DAY); d.setHours(h, m, 0, 0); return d.getTime(); };
   const people = ['You', 'Priya Shah', 'Sam Okafor', 'Mei Lin'];
@@ -32,13 +40,13 @@ Priya Shah: Agreed. Starter at nine, Team at twenty-nine.`,
   };
 
   const transcript2 = `Priya Shah: Okay, let's start. Launch date first, then the pricing page, then anything else.
-You: I think maybe we could possibly push it a day? Monday the 5th, half of support is still on holiday.
-Priya Shah: Good point. Tuesday the 6th then?
+You: I think maybe we could possibly push it a day? Monday the 4th, half of support is still on holiday.
+Priya Shah: Good point. Tuesday the 5th then?
 Sam Okafor: Tuesday works. Support is fully staffed from Tuesday.
-You: Let's lock Tuesday the 6th.
+You: Let's lock Tuesday the 5th.
 Priya Shah: Done. Pricing page: two problems. The annual toggle shows monthly prices on mobile, and the Team button goes to the Starter checkout.
 Mei Lin: The checkout link is a one-line fix. The toggle is a CSS thing, Priya has it.
-Priya Shah: I'll fix both by Friday the 2nd.
+Priya Shah: I'll fix both by Thursday the 31st.
 You: What discount are we showing for annual?
 Priya Shah: We left it open last time. I'd say twenty percent, it's simpler to explain.
 You: Twenty percent works for me.
@@ -61,7 +69,7 @@ Sam Okafor: Let's decide that next week. Thanks everyone.`;
     title: 'Launch date, pricing page fixes and the coffee machine',
     startedAt: at(7, 10), endedAt: at(7, 10, 34), participants: people, status: 'done', provider: 'ollama',
     notes: `## Summary
-The team set Tuesday 6 January for the Fernpost 2.0 launch, after two fixes on the pricing page. Halfway through, the office coffee machine stopped working, which turned into a quick budget decision.
+The team set Tuesday 5 January for the Fernpost 2.0 launch, after two fixes on the pricing page. Halfway through, the office coffee machine stopped working, which turned into a quick budget decision.
 ## Since last time
 - Done: pricing page copy drafted (Priya); it now needs the annual-discount fix.
 - Done: CSV export bug fixed (Mei).
@@ -72,13 +80,13 @@ The team set Tuesday 6 January for the Fernpost 2.0 launch, after two fixes on t
 - Support wants a short FAQ before launch.
 - The coffee machine broke mid-meeting ("a sound like a dial-up modem").
 ## Decisions
-- Launch on **Tuesday 6 January**, not Monday, so support is fully staffed.
+- Launch on **Tuesday 5 January**, not Monday, so support is fully staffed.
 - Annual discount is **20%**.
 - A new coffee machine is approved, **up to $400**.
 ## Action items
-- [ ] **Priya** — Fix the annual toggle and the Team checkout link (by Fri 2 Jan)
+- [ ] **Priya** — Fix the annual toggle and the Team checkout link (by Thu 31 Dec)
 - [ ] **Mei** — Load-test checkout with 500 concurrent sign-ups
-- [ ] **You** — Write the launch email and the support FAQ (draft by Tue 30 Dec)
+- [ ] **You** — Write the launch email and the support FAQ (draft by Wed 30 Dec)
 - [ ] **Sam** — Buy the new coffee machine (high priority)
 ## Open questions
 - Who broke the coffee machine?
@@ -86,7 +94,7 @@ The team set Tuesday 6 January for the Fernpost 2.0 launch, after two fixes on t
     transcript: transcript2,
     coaching: {
       status: 'done', at: at(7, 10, 40), startedAt: at(7, 10, 39),
-      stats: { label: 'You', share: 21, myTurns: 6, totalTurns: 24, myWords: 79, totalWords: 377, speakers: people, longestTurn: 22 },
+      stats: { label: 'You', share: 21, myTurns: 6, totalTurns: 24, myWords: 55, totalWords: 261, speakers: people, longestTurn: 20 },
       text: `## Snapshot
 You spoke 21% of the time across 6 of 24 turns, mostly on the launch date and the launch email. You were constructive and helped decisions land, but left the pricing and checkout risks to Priya and Mei.
 ## What went well
@@ -142,7 +150,7 @@ Jonas showed new empty states for the dashboard and a five-step onboarding check
     notes: `## Summary
 Priya and you agreed to hire a second support engineer in Q1 to cover launch traffic and the European time zone.
 ## Action items
-- [ ] **Priya** — Post the job description by 9 January
+- [ ] **Priya** — Post the job description by 8 January
 - [ ] **You** — List the top five support topics for the interview task`,
     transcript: 'Priya Shah: We need a second support engineer.\nYou: Ideally someone in Europe.',
   };
@@ -165,7 +173,7 @@ Priya and you agreed to hire a second support engineer in Q1 to cover launch tra
       lines: [
         { s: 'Priya Shah', t: 'The annual toggle is fixed on mobile, and the Team button goes to the right checkout now.', at: now - 90e3 },
         { s: 'Sam Okafor', t: 'And the new coffee machine arrives on Monday.', at: now - 40e3 },
-        { s: 'You', t: 'Then we are on track for Tuesday the 6th.', at: now - 10e3 },
+        { s: 'You', t: 'Then we are on track for Tuesday the 5th.', at: now - 10e3 },
       ],
     },
   };

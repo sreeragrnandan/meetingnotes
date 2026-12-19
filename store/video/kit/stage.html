@@ -1,0 +1,119 @@
+<!doctype html>
+<!-- The demo video's "screen": a browser window with a sample call, the extension's real pages in iframes, a pointer and
+     a camera. stage.js plays it frame by frame; render.mjs captures it. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Meeting Notes demo</title>
+<link rel="stylesheet" href="/src/content/toast.css">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1280px; height: 720px; overflow: hidden; background: #0d0d12; color: #ececf1;
+    font: 14px/1.4 "Segoe UI", system-ui, sans-serif; }
+  #bg { position: fixed; inset: 0; background: radial-gradient(900px 600px at 12% 10%, #37309c 0%, transparent 65%),
+    radial-gradient(800px 560px at 92% 95%, #4a2b7c 0%, transparent 62%), #11111a; }
+  #world { position: absolute; inset: 0; transform-origin: 0 0; }
+
+  /* browser window */
+  #win { position: absolute; left: 40px; top: 18px; width: 1200px; height: 640px; border-radius: 12px; overflow: hidden; background: #131316;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.12), 0 30px 80px rgba(0,0,0,.55); }
+  #tabs { display: flex; align-items: flex-end; height: 38px; padding: 0 12px; gap: 4px; background: #202124; }
+  .tab { display: flex; align-items: center; gap: 8px; width: 220px; height: 31px; padding: 0 12px; border-radius: 9px 9px 0 0; color: #b6b8bd; font-size: 12px; }
+  .tab span { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .tab.on { background: #35363a; color: #f1f3f4; }
+  .tab .fav { width: 15px; height: 15px; border-radius: 4px; background: #5f8dee; flex: none; }
+  .tab img { width: 15px; height: 15px; }
+  .tab i { font-style: normal; opacity: .7; }
+  .winbtns { margin-left: auto; align-self: center; display: flex; gap: 22px; padding-right: 8px; color: #c7c9cd; font-size: 12px; }
+  #bar { display: flex; align-items: center; gap: 12px; height: 42px; padding: 0 12px; background: #35363a; color: #c7c9cd; }
+  #bar .nav { font-size: 16px; opacity: .85; }
+  #url { flex: 1; height: 28px; display: flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 99px; background: #202124; color: #e3e5e8; font-size: 13px; }
+  #url b { font-weight: 500; padding: 1px 8px; border-radius: 99px; background: #3c3d42; font-size: 12px; }
+  #ext { position: relative; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; }
+  #ext.hot { background: #4b4c51; }
+  #ext img { width: 19px; height: 19px; }
+  #badge { position: absolute; right: 0; bottom: 0; min-width: 15px; height: 13px; padding: 0 3px; border-radius: 4px; background: #dc2626; color: #fff; font: 700 9px/13px "Segoe UI"; text-align: center; }
+  #me { width: 25px; height: 25px; border-radius: 50%; background: #7c6cf0; color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+  #page { position: relative; height: 560px; background: #17181c; }
+  #page > * { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  iframe { border: 0; color-scheme: dark; }
+  #popup { position: absolute; width: 440px; height: 530px; right: 92px; top: 100px; border-radius: 10px; overflow: hidden; background: #131316;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.16), 0 18px 50px rgba(0,0,0,.6); transform-origin: 92% 0; }
+  #popup iframe { width: 100%; height: 100%; }
+
+  /* sample call page (generic, not a copy of any product's design) */
+  #call .grid { position: absolute; left: 20px; right: 20px; top: 16px; height: 376px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tile { position: relative; display: grid; place-items: center; border-radius: 12px; background: #26272d; box-shadow: inset 0 0 0 0 #8c86ff; }
+  .tile.talk { box-shadow: inset 0 0 0 3px #8c86ff; }
+  .face { width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; font-size: 30px; font-weight: 600; color: #fff; }
+  .tile small { position: absolute; left: 12px; bottom: 9px; font-size: 12.5px; color: #e6e7ea; }
+  .wave { position: absolute; right: 12px; top: 12px; display: flex; gap: 3px; align-items: center; height: 18px; }
+  .wave i { width: 3px; border-radius: 2px; background: #a9a4ff; }
+  #cc { position: absolute; left: 190px; right: 190px; top: 398px; height: 104px; display: grid; align-content: end; gap: 7px; overflow: hidden; }
+  #cc .line { display: grid; grid-template-columns: 26px 1fr; gap: 10px; font-size: 14.5px; line-height: 1.35; }
+  #cc .face { width: 24px; height: 24px; font-size: 10px; }
+  #cc b { display: block; font-size: 11.5px; font-weight: 600; color: #b9bac1; }
+  #controls { position: absolute; left: 0; right: 0; bottom: 12px; display: flex; justify-content: center; gap: 11px; }
+  #controls > div { width: 40px; height: 40px; border-radius: 50%; background: #35363c; display: grid; place-items: center; }
+  #controls svg { width: 19px; height: 19px; fill: none; stroke: #eceef1; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  #controls .cc { background: #8c86ff; } #controls .cc svg { stroke: #14131f; }
+  #leave { width: 60px !important; border-radius: 99px !important; background: #dc3b33 !important; }
+  #clock { position: absolute; left: 24px; bottom: 22px; font-size: 13.5px; color: #d5d7db; }
+  #left { display: grid; place-content: center; justify-items: center; gap: 18px; text-align: center; }
+  #left h2 { margin: 0; font-size: 28px; font-weight: 500; }
+  #left div { display: flex; gap: 10px; } #left div span { padding: 8px 18px; border-radius: 99px; border: 1px solid #55565c; color: #b5b1ff; font-size: 13px; }
+  #page .mn-toast { position: absolute; inset: auto auto 46px 50%; width: auto; height: auto; }
+
+  /* overlays outside the camera */
+  #step { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 10px 22px; border-radius: 99px; background: #15151f;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 10px 30px rgba(0,0,0,.45); font-size: 19px; font-weight: 500; white-space: nowrap; }
+  #cursor { position: fixed; left: 0; top: 0; width: 30px; height: 30px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+  #ring { position: fixed; left: 0; top: 0; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; border: 3px solid #a9a4ff; background: rgba(140,134,255,.2); }
+  #bg, #step, #cursor, #ring, #card { pointer-events: none; }
+  #card { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center;
+    background: radial-gradient(900px 600px at 20% 10%, #3f37b5 0%, transparent 70%), radial-gradient(800px 600px at 90% 100%, #55308c 0%, transparent 65%), #12111d; }
+  #card img { width: 104px; height: 104px; border-radius: 24px; box-shadow: 0 18px 50px rgba(0,0,0,.4); }
+  #card h1 { margin: 24px 0 6px; font-size: 58px; letter-spacing: -.02em; line-height: 1.1; }
+  #card p { margin: 0; font-size: 23px; color: #cfcbff; }
+  #card .cta { margin-top: 28px; padding: 12px 28px; border-radius: 99px; background: #fff; color: #2d2799; font-size: 20px; font-weight: 600; }
+  #card .fine { margin-top: 24px; font-size: 14px; color: #a9a5d6; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <div id="bg"></div>
+  <div id="world">
+    <div id="win">
+      <div id="tabs"></div>
+      <div id="bar">
+        <span class="nav">←</span><span class="nav" style="opacity:.35">→</span><span class="nav">⟳</span>
+        <div id="url"></div>
+        <div id="ext"><img src="/icons/icon48.png" alt=""><span id="badge" hidden>●</span></div>
+        <div id="me">Y</div><span class="nav">⋮</span>
+      </div>
+      <div id="page">
+        <div id="call">
+          <div class="grid"></div>
+          <div id="cc"></div>
+          <div id="clock"></div>
+          <div id="controls">
+            <div><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+            <div><svg viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 11l6-4v10l-6-4"/></svg></div>
+            <div class="cc"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M11 10.5a2.2 2.2 0 1 0 0 3M17.5 10.5a2.2 2.2 0 1 0 0 3"/></svg></div>
+            <div><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 14V8M9 10.5L12 7.5l3 3M8 21h8"/></svg></div>
+            <div id="leave"><svg viewBox="0 0 24 24"><path d="M3 14c0-2 1-3.500 3-4.300 4-1.600 8-1.600 12 0 2 .8 3 2.300 3 4.300v1.500l-4.500-.8V12c-3-1-6-1-9 0v2.700L3 15.500z"/></svg></div>
+          </div>
+        </div>
+        <div id="left" hidden><h2>You left the meeting</h2><div><span>Rejoin</span><span>Return to home screen</span></div></div>
+      </div>
+    </div>
+    <div id="popup" hidden></div>
+  </div>
+  <div id="step"></div>
+  <div id="ring"></div>
+  <svg id="cursor" viewBox="0 0 30 30"><path d="M4 2l0 21 5.600-5.100 3.700 8.300 3.800-1.700-3.700-8.100 7.600-.5z" fill="#fff" stroke="#15151b" stroke-width="1.600" stroke-linejoin="round"/></svg>
+  <div id="card"></div>
+  <script src="/store/screenshots/kit/demo-data.js"></script>
+  <script type="module" src="stage.js"></script>
+</body>
+</html>

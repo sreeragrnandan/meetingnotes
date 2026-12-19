@@ -12,6 +12,10 @@
 </p>
 
 <p align="center">
+  <b><a href="https://chromewebstore.google.com/detail/jmcmfpomefpckgdfiibbojhgimighadb">➕ Add to Chrome</a></b>
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white" alt="Chrome Manifest V3">
   <img src="https://img.shields.io/badge/AI-local%20with%20Ollama-2ea44f" alt="Local AI with Ollama">
   <img src="https://img.shields.io/badge/dependencies-none-lightgrey" alt="No dependencies">
@@ -129,13 +133,16 @@ It works in the browser versions of **Google Meet**, **Zoom** and **Microsoft Te
 
 ## 🚀 Install
 
+**[Add Meeting Notes from the Chrome Web Store](https://chromewebstore.google.com/detail/jmcmfpomefpckgdfiibbojhgimighadb)**, then pin it to your toolbar. A welcome page opens to help you choose an AI engine.
+
+### From source
 1. ⬇️ Download this repository (**Code → Download ZIP**, then unzip) or clone it:
    ```bash
    git clone https://github.com/sreeragrnandan/meetingnotes.git
    ```
 2. 🧩 Open `chrome://extensions` and switch on **Developer mode** (top right).
 3. 📂 Click **Load unpacked** and pick the folder.
-4. 📌 Pin the extension to your toolbar. A welcome page opens to help you choose an AI engine.
+4. 📌 Pin the extension to your toolbar.
 
 ---
 
@@ -229,6 +236,7 @@ The default model is `claude-opus-5-5`; change it under *Settings → Advanced �
 
 | 😕 Problem | ✅ Fix |
 |---|---|
+| Chrome says the extension "is not trusted by Enhanced Safe Browsing" | Chrome shows this for newer developer accounts when Enhanced protection is on. The code is open source, so you can check it here before you continue. |
 | "Ollama isn't installed or isn't running" | Follow the guide in settings. If it's installed, open Ollama from the Start menu / Applications, or run `ollama serve` |
 | "Ollama blocked the request (403)" | Windows: `setx OLLAMA_ORIGINS "chrome-extension://*"`. macOS: `launchctl setenv OLLAMA_ORIGINS "chrome-extension://*"`. Then quit and restart Ollama |
 | "That key didn't work" when saving a key | Copy the whole key again. For Claude, use a key from the [Claude Console](https://platform.claude.com/settings/keys), not a claude.ai login |
