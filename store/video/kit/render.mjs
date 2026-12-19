@@ -1,5 +1,6 @@
 // Renders the demo video's pictures:  node store/video/kit/render.mjs            -> <work>/video.mp4 + marks.json
 //                                     node store/video/kit/render.mjs 5,12,30    -> preview stills at those seconds
+// Pictures are kept in <work>/frames, so a stopped run continues where it left off (same WORK). Change the story -> delete them.
 // Needs only Node 22+, Chrome and ffmpeg (set FFMPEG if it isn't on PATH). Run make.py for the finished video with music.
 import http from 'node:http';
 import fs from 'node:fs';
@@ -47,7 +48,10 @@ const evaluate = async expression => {
   return r.result.value;
 };
 
-let ff, code = 0;
+const FRAMES = path.join(WORK, 'frames');
+fs.mkdirSync(FRAMES, { recursive: true });
+const video = path.join(WORK, 'video.mp4');
+let code = 0;
 try {
   await cdp('Page.enable'); await cdp('Runtime.enable');
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: SCALE, mobile: false });
@@ -55,12 +59,6 @@ try {
   await cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/store/video/kit/stage.html` });
   for (let i = 0; i < 200; i++) { if (await evaluate('!!window.ready').catch(() => false)) break; await new Promise(r => setTimeout(r, 50)); }
 
-  const video = path.join(WORK, 'video.mp4');
-  if (!stills.length) {
-    ff = spawn(process.env.FFMPEG || 'ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-',
-      '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '16', '-pix_fmt', 'yuv420p',
-      '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', video], { stdio: ['pipe', 'inherit', 'inherit'] });
-  }
   let f, n = 0; const started = Date.now();
   do {
     f = await evaluate('nextFrame()');
@@ -72,19 +70,26 @@ try {
       }
     }
     const want = stills.find(s => Math.abs(s - f.t) < .5 / FPS);
-    if (ff || want != null) {
-      const shot = Buffer.from((await cdp('Page.captureScreenshot', { format: 'jpeg', quality: 95, optimizeForSpeed: true })).data, 'base64');
-      if (ff) { if (!ff.stdin.write(shot)) await new Promise(r => ff.stdin.once('drain', r)); }
-      else fs.writeFileSync(path.join(WORK, `still-${String(want).padStart(5, '0')}.jpg`), shot);
+    const file = stills.length ? want != null && path.join(WORK, `still-${String(want).padStart(5, '0')}.jpg`) : path.join(FRAMES, `${String(n).padStart(5, '0')}.jpg`);
+    if (file && (stills.length || !fs.existsSync(file))) {
+      const shot = await cdp('Page.captureScreenshot', { format: 'jpeg', quality: 95, optimizeForSpeed: true });
+      fs.writeFileSync(file + '.part', Buffer.from(shot.data, 'base64'));
+      fs.renameSync(file + '.part', file);
     }
     if (++n % 300 === 0) console.log(`${f.t.toFixed(0)} s rendered in ${((Date.now() - started) / 1000).toFixed(0)} s`);
   } while (!f.done);
   fs.writeFileSync(path.join(WORK, 'marks.json'), JSON.stringify({ duration: f.t, marks: f.marks }));
   console.log(`duration ${f.t.toFixed(1)} s`, f.marks.filter(m => !['click', 'key'].includes(m.name)).map(m => `${m.name}=${m.t.toFixed(1)}`).join(' '));
-  if (ff) { ff.stdin.end(); await new Promise(r => ff.on('close', r)); console.log('wrote', video); }
-} catch (e) { console.error(e.message); code = 1; ff?.kill(); } finally {
+} catch (e) { console.error(e.message); code = 1; } finally {
   ws.close(); chrome.kill(); server.close();
   await new Promise(r => setTimeout(r, 500));
-  fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+  try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); } catch { /* a locked temp file is harmless */ }
+}
+if (!code && !stills.length) {
+  const ff = spawn(process.env.FFMPEG || 'ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-start_number', '0', '-i', path.join(FRAMES, '%05d.jpg'),
+    '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p',
+    '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', video], { stdio: 'inherit' });
+  code = await new Promise(r => ff.on('close', r));
+  if (!code) console.log('wrote', video);
 }
 process.exit(code);

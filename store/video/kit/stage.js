@@ -231,7 +231,7 @@ async function story() {
 
   // leave the call
   say('Leave the call, and your notes are written for you');
-  zoom(700, 560, 1.5, 1.1);
+  zoom(590, 560, 1.5, 1.1);
   await move(spot('', $('#leave')), 1.1);
   while (T - callStart < 18.3) await tick();
   await click();
@@ -333,6 +333,7 @@ async function story() {
 
   // engines
   say('Local AI with Ollama. Gemini or Claude only if you choose');
+  zoom(800, 260, 1.15, .9);
   await pointAt('board', '#open-settings', '', 1);
   await click();
   await sleep(.3);
