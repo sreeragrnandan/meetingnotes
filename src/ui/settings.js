@@ -21,8 +21,8 @@ const AUTO_HINT = {
 const DONATE_URL = 'https://buymeacoffee.com/sreeragrnandan';
 const AWAIT_KEY = 'mn:awaitKey'; // engine whose key page the user opened; reopening resumes that key dialog
 const ENGINES = {
-  ollama: ['Ollama', 'on your computer, free & private'],
   gemini: ['Gemini', 'Google cloud, fastest, free key'],
+  ollama: ['Ollama', 'on your computer, free & private'],
   claude: ['Claude', 'Anthropic cloud, pay-as-you-go key'],
 };
 // Cloud engines that need an API key: what the key dialog says and how it checks/saves the key.
