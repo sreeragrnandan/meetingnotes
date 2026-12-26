@@ -3,6 +3,8 @@ import { h, fmtDate, fmtDuration, copyRich } from './util.js';
 import { renderMarkdown } from '../lib/markdown.js';
 import { getNote, saveNote } from '../lib/storage.js';
 import { setTaskDone } from '../lib/tasks.js';
+import { quickSetup } from './quick-setup.js';
+import { waitState } from './wait.js';
 
 export const PLATFORM = { meet: 'Google Meet', teams: 'Teams', zoom: 'Zoom' };
 export const STATUS = { transcript: 'Transcript', pending: 'Writing…', error: 'Failed', done: 'Ready' };
@@ -27,12 +29,15 @@ export async function toggleTask(id, line, done) {
 /** Copy the note as formatted text (headings and bullets survive pasting into email, Slack or Docs). */
 export const copyNote = (n, button) => copyRich(noteToMarkdown(n), button);
 
-/** Body for any status: transcript-only, spinner while writing, error + Retry, or rendered notes. */
+/** Body for any status: transcript-only, spinner while writing, error + Retry (+ setup guide for the other engine if Ollama or Gemini isn't usable), or rendered notes. */
 export function noteBody(n) {
   if (n.status === 'transcript') {
     return h('div', { class: 'state transcript' },
       h('p', { text: 'Transcript saved. AI notes were off for this meeting.' }),
       h('button', { class: 'btn primary', text: '✦ Write notes', onclick: e => { e.currentTarget.disabled = true; regenerate(n.id); } }));
+  }
+  if (n.status === 'pending' && n.waitUntil) {
+    return waitState(n.waitUntil, () => chrome.runtime.sendMessage({ type: 'note:stop-waiting', id: n.id }));
   }
   if (n.status === 'pending') {
     return h('div', { class: 'state' }, h('span', { class: 'spinner' }), 'Writing notes…');
@@ -40,7 +45,8 @@ export function noteBody(n) {
   if (n.status === 'error') {
     return h('div', { class: 'state error' },
       h('p', { text: n.error || 'Something went wrong.' }),
-      h('button', { class: 'btn', text: 'Retry', onclick: e => { e.currentTarget.disabled = true; regenerate(n.id); } }));
+      h('button', { class: 'btn', text: 'Retry', onclick: e => { e.currentTarget.disabled = true; regenerate(n.id); } }),
+      quickSetup(n.error, () => regenerate(n.id)));
   }
   return h('div', { class: 'md' }, renderMarkdown(n.notes, { onTask: (line, done) => toggleTask(n.id, line, done) }));
 }

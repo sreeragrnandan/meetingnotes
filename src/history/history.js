@@ -83,7 +83,7 @@ async function renderView() {
         h('button', { class: 'btn ghost', text: 'Edit', disabled: busy || !!edit, onclick: () => startEdit(note.id, 'notes') })),
       noteBody(note)),
     !edit && coachSection(note),
-    !edit && note.transcript && chatSection(note, renderView),
+    !edit && note.transcript && chatSection(note, () => editing || renderView()),
     edit === 'transcript' ? transcriptEditor(note) : h('section', { class: 'section transcript' },
       sectionHead('Transcript',
         h('button', { class: 'btn ghost', text: showTranscript ? 'Hide' : 'Show', disabled: !note.transcript, onclick: () => { showTranscript = !showTranscript; renderView(); } }),
@@ -170,6 +170,9 @@ async function remove(note) {
   const i = index.findIndex(m => m.id === note.id);
   const next = index[i + 1] || index[i - 1];
   await deleteNote(note.id);
+  // Waiting for a busy engine? Don't send the deleted meeting later. (After deleting, or the worker would save it again.)
+  chrome.runtime.sendMessage({ type: 'note:stop-waiting', id: note.id });
+  chrome.runtime.sendMessage({ type: 'note:assess-stop-waiting', id: note.id });
   location.hash = next ? next.id : '';
 }
 

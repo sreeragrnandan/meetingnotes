@@ -1,7 +1,7 @@
 // Service worker: routes messages, asks (ask mode), toolbar badge, finalizes meetings, recovers after restarts.
 import { getSettings, getLive, getLiveAll, putLive, takeLive, takeLiveWhere, getAsks, setAsk, purgeTranscripts } from '../lib/storage.js';
-import { finalize, generate, recoverInterrupted, notify } from './notes.js';
-import { assess } from './coach.js';
+import { finalize, generate, stopWaiting, recoverInterrupted, notify } from './notes.js';
+import { assess, stopWaiting as stopAssessWaiting } from './coach.js';
 import { openHistory } from '../lib/open.js';
 
 const EXT_ORIGIN = chrome.runtime.getURL('');
@@ -33,6 +33,8 @@ const fromContent = {
 const fromPages = {
   'note:regenerate': ({ id }) => { generate(id); },
   'note:assess': ({ id }) => { assess(id); },
+  'note:stop-waiting': ({ id }) => { stopWaiting(id); },
+  'note:assess-stop-waiting': ({ id }) => { stopAssessWaiting(id); },
 };
 
 // "Never capture meetings named…": comma list, case-insensitive substring match.

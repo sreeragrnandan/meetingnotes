@@ -2,6 +2,8 @@
 import { renderMarkdown } from '../lib/markdown.js';
 import { h, copyRich, timeAgo } from '../ui/util.js';
 import { assess } from '../ui/note.js';
+import { quickSetup } from '../ui/quick-setup.js';
+import { waitState } from '../ui/wait.js';
 
 const STUCK_MS = 10 * 60e3; // a review still 'pending' after this was interrupted (worker restarted)
 
@@ -25,12 +27,15 @@ export function coachSection(note) {
   }
   if (c.status === 'pending') {
     return h('section', { class: 'section coach' }, head(),
-      h('div', { class: 'state' }, h('span', { class: 'spinner' }), 'Reviewing your contribution…'));
+      c.waitUntil
+        ? waitState(c.waitUntil, () => chrome.runtime.sendMessage({ type: 'note:assess-stop-waiting', id: note.id }))
+        : h('div', { class: 'state' }, h('span', { class: 'spinner' }), 'Reviewing your contribution…'));
   }
   if (c.status === 'error') {
     return h('section', { class: 'section coach' }, head(),
       h('div', { class: 'state error' }, h('p', { text: c.error || 'Something went wrong.' }),
-        h('button', { class: 'btn', text: 'Retry', onclick: run })));
+        h('button', { class: 'btn', text: 'Retry', onclick: run }),
+        quickSetup(c.error, () => assess(note.id))));
   }
   const s = c.stats;
   return h('section', { class: 'section coach' },

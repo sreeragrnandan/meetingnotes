@@ -3,12 +3,15 @@ export const MAX_CHARS = 12000; // ~3k tokens per request
 
 const base = url => (url || 'http://localhost:11434').replace(/\/+$/, '');
 
+/** True for errors that mean Ollama isn't usable yet: not reachable (also the pre-1.0.2 wording saved on old notes), blocked, or no model. */
+export const isSetupError = msg => /^(Either Ollama isn't set up|Can't reach Ollama|Ollama blocked|No Ollama model)/.test(msg || '');
+
 async function call(url, path, init) {
   let res;
   try {
     res = await fetch(base(url) + path, init);
   } catch {
-    throw new Error(`Can't reach Ollama at ${base(url)}. Start Ollama, or switch to Gemini.`);
+    throw new Error(`Either Ollama isn't set up yet, or we can't reach it at ${base(url)}. If it's installed, start it and retry.`);
   }
   if (res.status === 403) {
     throw new Error('Ollama blocked the request (403). Set the environment variable OLLAMA_ORIGINS=chrome-extension://* and restart Ollama.');

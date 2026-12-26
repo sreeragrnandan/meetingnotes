@@ -77,6 +77,10 @@ label.engine-head { cursor: pointer; }
 .guide { display: grid; gap: 8px; margin-top: 2px; padding: 10px 12px; border-radius: 8px; background: var(--sunken); font-size: 12px; }
 .guide summary { cursor: pointer; font-weight: 600; color: var(--text); }
 .guide[open] summary { margin-bottom: 2px; }
+.guide-body { display: grid; gap: 8px; }
+.guide.quick { align-self: stretch; margin-top: 4px; color: var(--text); } /* sits inside a red .state.error */
+.key-row { display: flex; gap: 8px; }
+.key-row .input { flex: 1; min-width: 0; }
 .guide .cmd { background: var(--surface); }
 .os-tabs { display: flex; gap: 12px; }
 .os-tabs [aria-pressed="true"] { font-weight: 600; text-decoration: underline; }

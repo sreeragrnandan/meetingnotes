@@ -263,6 +263,17 @@ export async function mountSettings(root, { support = true } = {}) {
 
   render();
 
+  // Engine or key changed elsewhere (Gemini quick setup under an error, another window): show it here too.
+  chrome.storage.onChanged.addListener(async (changes, area) => {
+    if (area !== 'local' || !root.isConnected || !(changes.settings || changes.geminiKey || changes.claudeKey)) return;
+    const next = await getSettings();
+    const gemini = !!(await getGeminiKey()), claude = !!(await getClaudeKey());
+    if (next.provider === s.provider && gemini === hasKey.gemini && claude === hasKey.claude) return;
+    s = next;
+    Object.assign(hasKey, { gemini, claude });
+    render();
+  });
+
   // User went to get a key and came back: continue where they left off ('1' = older builds, Gemini).
   const waiting = { 1: 'gemini' }[localStorage.getItem(AWAIT_KEY)] || localStorage.getItem(AWAIT_KEY);
   if (KEYS[waiting] && !hasKey[waiting]) {

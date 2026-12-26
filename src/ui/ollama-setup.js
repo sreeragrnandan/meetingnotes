@@ -1,4 +1,4 @@
-// Step-by-step Ollama install guide, shown in the Ollama card of settings until Ollama is ready.
+// Step-by-step Ollama install guide: ollamaGuide() in the Ollama card of settings, ollamaSteps() also under Gemini errors (ollama-quick.js).
 // kind: 'missing' (not installed / not running) | 'nomodel' (running, no model) | 'blocked' (403, origin not allowed)
 import { h, copyText } from './util.js';
 
@@ -48,8 +48,13 @@ const RESTART = {
   linux: 'Run: sudo systemctl restart ollama',
 };
 
-/** onCheck(button): re-test now. The settings card also re-checks automatically every few seconds. */
-export function ollamaGuide(kind, { open = true, onToggle, onCheck, rerender }) {
+/** Shown wherever Ollama is suggested, so nobody expects cloud speed from a small laptop. */
+export const speedNote = () => h('p', {},
+  h('strong', { text: 'Speed and quality depend heavily on your computer' }),
+  ', because the AI runs completely offline on it once the model is downloaded. Long meetings are summarised in parts, so they take longer and can miss small details. On a computer with lower specs, we still suggest Gemini.');
+
+/** Speed note, OS tabs, numbered steps and the model tip, as a list of elements. rerender() runs after the user picks another OS. */
+export function ollamaSteps(kind, rerender) {
   const steps = [];
   if (kind === 'missing') steps.push(...INSTALL[os]());
   if (kind === 'blocked') {
@@ -63,9 +68,8 @@ export function ollamaGuide(kind, { open = true, onToggle, onCheck, rerender }) 
       h('li', {}, 'Wait until it says ', h('strong', { text: 'success' }), '. This page notices automatically.'));
   }
 
-  const title = { missing: 'Set up Ollama (free, about 5 minutes)', nomodel: 'One more step: download a model', blocked: 'Allow the extension to use Ollama' }[kind];
-  return h('details', { class: 'guide', open, ontoggle: e => onToggle?.(e.currentTarget.open) },
-    h('summary', { text: title }),
+  return [
+    speedNote(),
     h('div', { class: 'os-tabs', role: 'group', 'aria-label': 'Your computer' },
       Object.entries(OS_NAMES).map(([k, name]) => h('button', {
         type: 'button', class: 'link', text: name, 'aria-pressed': String(os === k), onclick: () => { os = k; rerender(); },
@@ -73,7 +77,17 @@ export function ollamaGuide(kind, { open = true, onToggle, onCheck, rerender }) 
     h('ol', { class: 'steps-sm' }, steps),
     kind !== 'blocked' && h('p', { class: 'hint' },
       'Tip: ', h('strong', { text: 'llama3.2' }), ' runs on most laptops (8 GB RAM). With 16 GB+ RAM, ', cmd(BETTER), ' writes better notes; pick it in the model list afterwards.'),
-    h('div', { class: 'row' },
-      h('button', { class: 'btn', type: 'button', text: 'Check again', onclick: e => onCheck(e.currentTarget) }),
-      h('span', { class: 'hint', text: "Don't want to install anything? Turn on Gemini below." })));
+  ].filter(Boolean);
+}
+
+/** onCheck(button): re-test now. The settings card also re-checks automatically every few seconds. */
+export function ollamaGuide(kind, { open = true, onToggle, onCheck, rerender }) {
+  const title = { missing: 'Set up Ollama (free, about 5 minutes)', nomodel: 'One more step: download a model', blocked: 'Allow the extension to use Ollama' }[kind];
+  return h('details', { class: 'guide', open, ontoggle: e => onToggle?.(e.currentTarget.open) },
+    h('summary', { text: title }),
+    h('div', { class: 'guide-body' },
+      ollamaSteps(kind, rerender),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn', type: 'button', text: 'Check again', onclick: e => onCheck(e.currentTarget) }),
+        h('span', { class: 'hint', text: "Don't want to install anything? Pick Gemini in the list instead." }))));
 }

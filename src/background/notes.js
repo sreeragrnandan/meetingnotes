@@ -5,7 +5,7 @@ import { toTranscript, speakers, wordCount } from '../lib/transcript.js';
 import { previousInSeries } from '../lib/series.js';
 
 const MIN_WORDS = 25; // keep in sync with content/capture.js
-const running = new Set();
+const running = new Map(); // note id -> AbortController that ends waiting for a busy engine
 
 export async function finalize(session) {
   if (!session?.meeting) return;
@@ -40,31 +40,41 @@ export async function finalize(session) {
 
 export async function generate(id) {
   if (running.has(id)) return;
-  running.add(id);
+  const stop = new AbortController();
+  running.set(id, stop);
   // Extension API calls keep the service worker alive during long LLM requests.
   const keepAlive = setInterval(() => chrome.runtime.getPlatformInfo(), 20e3);
   const note = await getNote(id);
   let patch = null;
   try {
     if (!note) return;
-    await saveNote({ ...note, status: 'pending', error: '' });
+    await saveNote({ ...note, status: 'pending', error: '', waitUntil: 0 });
     const settings = await getSettings();
     // Recurring meeting? Give the model last time's notes so it can report progress.
     const prevMeta = previousInSeries(await listNotes(), note);
     const previous = prevMeta ? (await getNote(prevMeta.id))?.notes || '' : '';
-    const { title, body } = splitTitle(await generateNotes(note, settings, previous));
+    const { title, body } = splitTitle(await generateNotes(note, settings, previous, { onWait: until => setWait(id, until), signal: stop.signal }));
     patch = { notes: body, title: title || note.title, status: 'done', error: '', provider: settings.provider };
     notify('note:' + id, 'Meeting notes ready', patch.title);
   } catch (e) {
     patch = { status: 'error', error: e?.message || String(e) };
-    notify('note:' + id, "Couldn't write meeting notes", `${note.title}: ${patch.error}`);
+    if (!stop.signal.aborted) notify('note:' + id, "Couldn't write meeting notes", `${note.title}: ${patch.error}`);
   } finally {
     clearInterval(keepAlive);
     running.delete(id);
     const fresh = await getNote(id); // merge onto the latest copy; skip if the user deleted it meanwhile
-    if (patch && fresh) await saveNote({ ...fresh, ...patch });
+    if (patch && fresh) await saveNote({ ...fresh, ...patch, waitUntil: 0 });
   }
 }
+
+// The engine is busy: the pages show a countdown to the next try.
+async function setWait(id, waitUntil) {
+  const n = await getNote(id);
+  if (n) await saveNote({ ...n, waitUntil });
+}
+
+/** "Stop waiting": fail now with the engine's error, so the user can pick another engine. */
+export const stopWaiting = id => running.get(id)?.abort();
 
 // A note left 'pending' by a worker that was shut down can never finish: mark it retryable.
 export async function recoverInterrupted() {

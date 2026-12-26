@@ -1,7 +1,7 @@
 // AI search: rank notes by keywords -> fit the best into the model's budget -> LLM answers with cited sources.
 // Works on transcripts too, so transcript-only meetings are searchable. Runs in the history page.
 import { getAllNotes } from './storage.js';
-import { providerFor } from './llm.js';
+import { providerFor, complete } from './llm.js';
 import { ASK_SYSTEM, askPrompt } from './prompt.js';
 
 const STOP = new Set(('a an and are about all any as at be by can did do does for from get give how i in is it me my ' +
@@ -11,8 +11,8 @@ const STOP = new Set(('a an and are about all any as at be by can did do does fo
 export const keywords = q =>
   [...new Set(q.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [])].filter(t => t.length > 1 && !STOP.has(t));
 
-/** -> { answer (markdown), sources: [{ ref, id, title, startedAt }] }. Pass `only` to ask about specific notes. */
-export async function askNotes(question, settings, only = null) {
+/** -> { answer (markdown), sources: [{ ref, id, title, startedAt }] }. Pass `only` to ask about specific notes. wait: see complete() in llm.js. */
+export async function askNotes(question, settings, only = null, wait = {}) {
   const provider = providerFor(settings);
   const keys = keywords(question);
   const ranked = (only || (await getAllNotes()))
@@ -32,11 +32,11 @@ export async function askNotes(question, settings, only = null) {
     used += block.length;
   }
 
-  const raw = await provider.complete({
+  const raw = await complete({
     system: ASK_SYSTEM,
     prompt: askPrompt(question, picked.map((n, i) => `[${i + 1}] ${n.block}`), settings),
     settings,
-  });
+  }, wait);
   const listed = raw.match(/SOURCES:([^\n]*)\s*$/i)?.[1] || '';
   const cited = [...raw.matchAll(/\[(\d+)\]/g)].map(m => m[1]);
   const refs = [...new Set([...listed.match(/\d+/g) || [], ...cited].map(Number))]
