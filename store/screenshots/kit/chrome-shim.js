@@ -55,7 +55,7 @@
     const u = String(url);
     if (u.includes(':11434/api/tags')) return json({ models: demo.models.map(name => ({ name })) });
     if (u.includes(':11434/api/version')) return json({ version: '0.13.0' });
-    if (u.includes(':11434/api/chat')) return json({ message: { role: 'assistant', content: demo.askAnswer } });
+    if (u.includes(':11434/api/chat')) return json({ message: { role: 'assistant', content: demo.askAnswer }, done: true });
     return realFetch(url, init);
   };
 
@@ -79,11 +79,6 @@
       const css = document.createElement('style');
       css.textContent = '.view > .toolbar, .view > .section:not(.coach) { display: none !important; }';
       document.head.append(css);
-    }
-    if (shot === 'settings') {
-      await until('#open-settings');
-      await wait(300);
-      document.querySelector('#open-settings').click();
     }
   });
 })();

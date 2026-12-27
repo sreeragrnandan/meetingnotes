@@ -60,7 +60,7 @@ Made by o10d · https://www.o10d.com
 
 **Graphics** (you make these; Chrome screenshots at 1280×800 work well):
 - Store icon 128×128: `icons/icon128.png`
-- Screenshots (1–5, **1280×800**): ready-made in `store/screenshots/light/` and `store/screenshots/dark/` (popup, Your board with a note, AI search, Assess my contribution, Settings). They use a made-up sample meeting. Regenerate after UI changes with `python store/screenshots/kit/make.py`.
+- Screenshots (1–5, **1280×800**): ready-made in `store/screenshots/light/` and `store/screenshots/dark/` (popup, Your board with a note, AI search, Assess my contribution, Action items). They use a made-up sample meeting. Regenerate after UI changes with `python store/screenshots/kit/make.py`.
 - Small promo tile 440×280: `store/promo-440x280.png`
 - Promo video: make `store/video/meeting-notes-demo.mp4` with `python store/video/kit/make.py`, upload it to YouTube, and paste the YouTube link in **Global promo video**. It uses the same made-up sample meeting and original music.
 

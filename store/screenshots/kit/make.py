@@ -2,6 +2,7 @@
 
     python store/screenshots/kit/make.py            # light and dark sets
     python store/screenshots/kit/make.py dark       # one set
+    python store/screenshots/kit/make.py 5-action-items   # one shot, both sets
 
 Serves the extension folder on localhost, adds chrome-shim.js + demo-data.js to every page, and captures each
 shot with headless Chrome (or Edge). Output: store/screenshots/<scheme>/<n>-<name>.png and the promo tile
@@ -19,7 +20,7 @@ SHOTS = [
     ('2-board', '/src/history/history.html?shot=note#demo-launch-2'),
     ('3-ai-search', '/src/history/history.html?shot=ask#demo-launch-2'),
     ('4-assess', '/src/history/history.html?shot=coach#demo-launch-2'),
-    ('5-settings', '/src/history/history.html?shot=settings#demo-launch-2'),
+    ('5-action-items', '/src/history/history.html#actions', 1520),  # wide enough for the stats panel, scaled down
 ]
 
 BROWSERS = [
@@ -53,18 +54,23 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-def main(schemes):
+def main(args):
+    schemes = [a for a in args if a in ('light', 'dark')] or ['light', 'dark']
+    only = [a for a in args if a not in schemes]
     browser = next((b for b in BROWSERS if b and os.path.isfile(b)), None)
     if not browser:
         sys.exit('Chrome or Edge not found.')
     server = socketserver.ThreadingTCPServer(('127.0.0.1', 0), functools.partial(Handler, directory=ROOT))  # free port
     port = server.server_address[1]
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    def capture(url, out, size, scheme):
+
+    def capture(url, out, size, scheme, width=None):
+        w, h = map(int, size.split(','))
+        scale = w / (width or w)
         profile = tempfile.mkdtemp(prefix='mn-shot-')
         args = [browser, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run',
                 '--no-default-browser-check', '--lang=en-US', f'--user-data-dir={profile}',
-                f'--window-size={size}', '--force-device-scale-factor=1', '--virtual-time-budget=8000',
+                f'--window-size={round(w / scale)},{round(h / scale)}', f'--force-device-scale-factor={scale}', '--virtual-time-budget=8000',
                 # Blink's preferred colour scheme: 0 = dark, 1 = light (otherwise it follows the Windows theme).
                 f"--blink-settings=preferredColorScheme={0 if scheme == 'dark' else 1}",
                 f'--screenshot={out}', f'http://127.0.0.1:{port}{url}']
@@ -75,13 +81,15 @@ def main(schemes):
     try:
         for scheme in schemes:
             os.makedirs(os.path.join(OUT, scheme), exist_ok=True)
-            for name, url in SHOTS:
-                capture(url, os.path.join(OUT, scheme, name + '.png'), '1280,800', scheme)
+            for name, url, *width in SHOTS:
+                if not only or name in only:
+                    capture(url, os.path.join(OUT, scheme, name + '.png'), '1280,800', scheme, *width)
         # Small promo tile (440x280), one design for both themes.
-        capture('/store/screenshots/kit/promo.html', os.path.join(ROOT, 'store', 'promo-440x280.png'), '440,280', 'light')
+        if not only:
+            capture('/store/screenshots/kit/promo.html', os.path.join(ROOT, 'store', 'promo-440x280.png'), '440,280', 'light')
     finally:
         server.shutdown()
 
 
 if __name__ == '__main__':
-    main(sys.argv[1:] or ['light', 'dark'])
+    main(sys.argv[1:])

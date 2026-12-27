@@ -31,7 +31,7 @@
   const json = body => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
   window.fetch = async url => {
     if (String(url).includes('/api/tags')) return json({ models: bus.models.map(name => ({ name })) });
-    if (String(url).includes('/api/chat')) { await bus.delay(1.5); return json({ message: { content: bus.askAnswer } }); }
+    if (String(url).includes('/api/chat')) { await bus.delay(1.5); return json({ message: { content: bus.askAnswer }, done: true }); }
     throw new Error('offline demo');
   };
 })();
