@@ -97,10 +97,13 @@ It works in the browser versions of **Google Meet**, **Zoom** and **Microsoft Te
 
 ### ☑️ Action items
 - **🗂️ One list for everything.** The *☑ Action items* page on your board collects every action item from every meeting, with its owner.
+- **👤 Filter by person and date.** See the items of one or more people, or only those from today, this week, this month, or dates you pick.
+- **📊 Your week in numbers.** On a wide screen, the board shows your meetings, time in calls and open action items for all time, this week or this month.
 - **✔️ Tick them off anywhere:** on the Action items page, in the note itself, or in the popup.
 
 ### 🔍 Search and ask
 - **🧭 AI search across all meetings.** Ask questions like *"all notes discussing vendor onboarding"* and get an answer that names the meetings it came from. It reads both notes and transcripts.
+- **📅 It understands dates.** Ask *"what did we decide last week?"*, *"my action items since Monday"* or *"what was discussed on 24 Dec?"*
 - **💡 Ask about one meeting.** Each note has a question box: *"What did we decide about pricing?"*
 - **⚡ Keyword filter.** Typing in the search box filters your notes list instantly.
 
@@ -271,6 +274,7 @@ store/                   Chrome Web Store listing, privacy policy, package scrip
 - ➕ **Adding a platform?** Add an adapter file, a `content_scripts` entry and host match in `manifest.json`, and a label in `src/ui/note.js`.
 - 🧠 **Adding an AI engine?** Add a file in `src/lib/providers/` (exporting `MAX_CHARS` and `complete()`), register it in `src/lib/llm.js`, list it in `ENGINES` (and `KEYS` if it needs a key) in `src/ui/settings.js`, and add its host to `host_permissions` and the CSP `connect-src` in `manifest.json`.
 - 📦 **Store build:** `powershell -ExecutionPolicy Bypass -File store\package.ps1` creates `dist/meeting-notes-<version>.zip`. Bump `version` in `manifest.json` first.
+- 🦊 **Firefox (140+):** `powershell -ExecutionPolicy Bypass -File store\package-firefox.ps1` builds the Firefox zip from the same code. To try it, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…** and pick the zip (it stays until Firefox closes). Everything Firefox-specific is in `src/lib/firefox.js` and `store/firefox/`.
 
 Please keep two rules: **never add visible UI to a meeting page during a call** (it shows up in screen shares), and **don't add network hosts or dependencies** without discussing it in an issue first.
 

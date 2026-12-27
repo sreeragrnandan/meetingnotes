@@ -2,7 +2,8 @@
 import { getGeminiKey, setGeminiKey, setSettings } from '../lib/storage.js';
 import { verifyKey, KEY_URL } from '../lib/providers/gemini.js';
 import { isSetupError } from '../lib/providers/ollama.js';
-import { h } from './util.js';
+import { askCloud, cloudAllowed, inFirefoxPopup, CLOUD_REFUSED } from '../lib/firefox.js';
+import { h, openHistory } from './util.js';
 
 let open = true; // stays collapsed across redraws once the user collapses it
 
@@ -12,7 +13,10 @@ const b = text => h('strong', { text });
 export function geminiQuickSetup(error, onReady) {
   if (!isSetupError(error)) return null;
   const body = h('div', { class: 'guide-body' }, keyForm(onReady));
-  getGeminiKey().then(key => key && body.replaceChildren(savedKey(onReady)));
+  getGeminiKey().then(async key => {
+    if (inFirefoxPopup && !(await cloudAllowed())) body.replaceChildren(onBoard());
+    else if (key) body.replaceChildren(savedKey(onReady));
+  });
   return h('details', { class: 'guide quick', open, ontoggle: e => (open = e.currentTarget.open) },
     h('summary', { text: 'Quick setup: use a free Gemini key instead (about a minute)' }),
     body);
@@ -25,12 +29,26 @@ async function switchToGemini(onReady) {
   onReady();
 }
 
+// Firefox popup: the same guide on Your board, which stays open while Firefox asks for permission.
+const onBoard = () => h('div', { class: 'guide-body' },
+  h('div', { class: 'row' },
+    h('button', { class: 'btn primary', type: 'button', text: 'Set up Gemini on your board →', onclick: () => openHistory().then(() => close()) })),
+  privacyHint());
+
 // A key was added earlier: nothing to set up, just switch.
 function savedKey(onReady) {
+  const err = h('p', { class: 'err' });
+  async function retry(e) {
+    const btn = e.currentTarget;
+    if (!(await askCloud())) return (err.textContent = CLOUD_REFUSED);
+    btn.disabled = true;
+    switchToGemini(onReady);
+  }
   return h('div', { class: 'guide-body' },
     h('p', { text: 'You already have a Gemini key saved.' }),
     h('div', { class: 'row' },
-      h('button', { class: 'btn primary', type: 'button', text: 'Retry with Gemini', onclick: e => { e.currentTarget.disabled = true; switchToGemini(onReady); } })),
+      h('button', { class: 'btn primary', type: 'button', text: 'Retry with Gemini', onclick: retry })),
+    err,
     privacyHint());
 }
 
@@ -43,6 +61,7 @@ function keyForm(onReady) {
     e.preventDefault();
     const key = input.value.trim();
     if (!key) return (err.textContent = 'Paste your API key first.');
+    if (!(await askCloud())) return (err.textContent = CLOUD_REFUSED);
     save.disabled = true;
     save.textContent = 'Checking…';
     err.textContent = '';

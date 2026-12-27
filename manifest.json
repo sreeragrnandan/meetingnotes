@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Meeting Notes – free, open-source, local-first AI notes",
   "short_name": "Meeting Notes",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Free, open-source meeting notes for Google Meet, Zoom and Teams. With local Ollama, it sends nothing off your computer.",
   "homepage_url": "https://www.o10d.com",
   "minimum_chrome_version": "120",

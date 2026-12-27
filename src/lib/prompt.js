@@ -43,10 +43,11 @@ export const mergePrompt = (note, partials, s, previous) =>
 /* ---------- AI search across notes (lib/ask.js) ---------- */
 export const ASK_SYSTEM = `You answer questions about the user's past meetings using only the numbered meeting excerpts provided.
 Be concise and specific. Cite the meetings you use like [2]. If the excerpts don't contain the answer, say so plainly; never guess.
+If the question is about a time period, use the meetings dated in that period, and say so if there are none.
 Answer in the language of the question. Output Markdown only, with no preamble.`;
 
-export const askPrompt = (question, blocks, s) =>
-  `Question: ${question}${extras({ glossary: s.glossary })}\n\nMeetings:\n\n${blocks.join('\n\n---\n\n')}\n\n` +
+export const askPrompt = (question, blocks, s, dates) =>
+  `${dates}\n\nQuestion: ${question}${extras({ glossary: s.glossary })}\n\nMeetings:\n\n${blocks.join('\n\n---\n\n')}\n\n` +
   `Answer the question. If it asks to find or list meetings, give one bullet per relevant meeting with its [n] and one line on what was said about the topic.\n` +
   `End with a final line exactly like: SOURCES: 1, 3 (the numbers of the meetings you used, or SOURCES: none)`;
 

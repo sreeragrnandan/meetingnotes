@@ -1,8 +1,9 @@
-// Service worker: routes messages, asks (ask mode), toolbar badge, finalizes meetings, recovers after restarts.
+// Service worker (an event page in Firefox): routes messages, asks (ask mode), toolbar badge, finalizes meetings, recovers after restarts.
 import { getSettings, getLive, getLiveAll, putLive, takeLive, takeLiveWhere, getAsks, setAsk, purgeTranscripts } from '../lib/storage.js';
 import { finalize, generate, stopWaiting, recoverInterrupted, notify } from './notes.js';
 import { assess, stopWaiting as stopAssessWaiting } from './coach.js';
 import { openHistory } from '../lib/open.js';
+import { isFirefox } from '../lib/firefox.js';
 
 const EXT_ORIGIN = chrome.runtime.getURL('');
 const STALE_MS = 10 * 60e3; // a live session not updated for this long has lost its tab
@@ -55,7 +56,10 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 /* ---------- ask mode: a system notification, never anything on the meeting page ---------- */
 function askUser(tabId, meeting) {
   setAsk(tabId, meeting);
-  notify('ask:' + tabId, 'Take notes for this meeting?', meeting.title || 'Meeting', {
+  const title = meeting.title || 'Meeting';
+  // Firefox notifications can't have buttons: a click means yes. "No" is in the popup, or just ignore it.
+  if (isFirefox) return notify('ask:' + tabId, 'Take notes for this meeting?', `${title}. Click here to take notes.`);
+  notify('ask:' + tabId, 'Take notes for this meeting?', title, {
     buttons: [{ title: 'Take notes' }, { title: 'Not now' }],
     requireInteraction: true,
     silent: true,
@@ -68,14 +72,17 @@ function clearAsk(tabId) {
 }
 
 chrome.notifications.onButtonClicked.addListener((id, button) => {
-  if (!id.startsWith('ask:')) return;
-  const tabId = Number(id.slice(4));
-  chrome.tabs.sendMessage(tabId, { type: button === 0 ? 'capture:start' : 'capture:decline' }).catch(() => {});
-  clearAsk(tabId);
+  if (id.startsWith('ask:')) answerAsk(id, button === 0);
 });
 
+function answerAsk(id, yes) {
+  const tabId = Number(id.slice(4));
+  chrome.tabs.sendMessage(tabId, { type: yes ? 'capture:start' : 'capture:decline' }).catch(() => {});
+  clearAsk(tabId);
+}
+
 chrome.notifications.onClicked.addListener(id => {
-  if (id.startsWith('ask:')) return; // answered with the buttons (or from the popup)
+  if (id.startsWith('ask:')) return isFirefox ? answerAsk(id, true) : undefined; // Chrome: answered with the buttons (or from the popup)
   chrome.notifications.clear(id);
   const noteId = id.startsWith('note:') ? id.slice(5) : '';
   openHistory(noteId).catch(console.warn);
@@ -116,7 +123,7 @@ chrome.runtime.onStartup.addListener(async () => {
   (await takeLiveWhere(() => true)).forEach(finalize);
 });
 
-// Ollama rejects Origin chrome-extension://… by default. Rewrite it for this extension's own
+// Ollama rejects Origin chrome-extension://… (and moz-extension://…) by default. Rewrite it for this extension's own
 // requests to localhost, so Ollama works without setting OLLAMA_ORIGINS.
 function allowOllamaOrigin() {
   return chrome.declarativeNetRequest.updateDynamicRules({
@@ -127,7 +134,7 @@ function allowOllamaOrigin() {
       action: { type: 'modifyHeaders', requestHeaders: [{ header: 'origin', operation: 'set', value: 'http://localhost' }] },
       condition: {
         requestDomains: ['localhost', '127.0.0.1'],
-        initiatorDomains: [chrome.runtime.id],
+        initiatorDomains: [new URL(EXT_ORIGIN).hostname], // Chrome: the extension id; Firefox: a per-install UUID
         resourceTypes: ['xmlhttprequest', 'other'],
       },
     }],

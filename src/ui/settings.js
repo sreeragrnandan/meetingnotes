@@ -4,7 +4,8 @@ import { listModels } from '../lib/providers/ollama.js';
 import { verifyKey as verifyGemini, KEY_URL as GEMINI_KEY_URL } from '../lib/providers/gemini.js';
 import { verifyKey as verifyClaude, KEY_URL as CLAUDE_KEY_URL, DEFAULT_MODEL as CLAUDE_MODEL } from '../lib/providers/claude.js';
 import { STYLES } from '../lib/prompt.js';
-import { h } from './util.js';
+import { askCloud, cloudAllowed, inFirefoxPopup, CLOUD_REFUSED } from '../lib/firefox.js';
+import { h, openHistory } from './util.js';
 import { ollamaGuide } from './ollama-setup.js';
 import { aboutBody } from './brand.js';
 
@@ -71,6 +72,7 @@ function magnetic(el) {
 export async function mountSettings(root, { support = true } = {}) {
   let s = await getSettings();
   const hasKey = { gemini: !!(await getGeminiKey()), claude: !!(await getClaudeKey()) };
+  let allowed = await cloudAllowed(); // Firefox: has the user agreed to send meeting text to a cloud engine?
   const openGroups = {};
 
   const update = async patch => { s = await setSettings(patch); render(); };
@@ -114,7 +116,8 @@ export async function mountSettings(root, { support = true } = {}) {
 
   async function pickEngine(value) {
     if (value === s.provider) return;
-    if (KEYS[value] && !hasKey[value] && !(await askKey(value))) return;
+    if (KEYS[value] && !allowed && inFirefoxPopup) return continueOnBoard(value);
+    if (KEYS[value] && !(hasKey[value] ? await allow() : await askKey(value))) return;
     update({ provider: value });
   }
 
@@ -164,6 +167,21 @@ export async function mountSettings(root, { support = true } = {}) {
     return card;
   }
 
+  // Firefox's own consent prompt (Chrome has none). Must run first in a click handler.
+  async function allow() {
+    if (inFirefoxPopup && !allowed) return continueOnBoard(s.provider);
+    allowed = await askCloud();
+    render();
+    return allowed;
+  }
+
+  // Opens the board's settings; without a key, its key dialog opens too (see AWAIT_KEY below).
+  async function continueOnBoard(value) {
+    if (!hasKey[value]) localStorage.setItem(AWAIT_KEY, value);
+    await openHistory('settings');
+    close();
+  }
+
   // Gemini or Claude: key status with Change / Remove.
   function cloudCard(value) {
     return h('div', { class: 'engine active' },
@@ -171,12 +189,14 @@ export async function mountSettings(root, { support = true } = {}) {
       h('div', { class: 'status' }, dot('ok'), 'API key saved ·',
         h('button', { type: 'button', class: 'link', text: 'Change', onclick: () => askKey(value) }), '·',
         h('button', { type: 'button', class: 'link', text: 'Remove', onclick: () => removeKey(value) })),
+      !allowed && h('p', { class: 'err', text: CLOUD_REFUSED }),
+      !allowed && h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', text: 'Allow', onclick: allow })),
       hint(KEYS[value].privacy));
   }
 
   async function askKey(value) {
     const ok = await keyDialog(value).open();
-    if (ok) { hasKey[value] = true; render(); }
+    if (ok) { hasKey[value] = true; allowed = true; render(); }
     return ok;
   }
 
@@ -271,6 +291,7 @@ export async function mountSettings(root, { support = true } = {}) {
     if (next.provider === s.provider && gemini === hasKey.gemini && claude === hasKey.claude) return;
     s = next;
     Object.assign(hasKey, { gemini, claude });
+    allowed = await cloudAllowed();
     render();
   });
 
@@ -317,6 +338,7 @@ function keyDialog(kind) {
     e.preventDefault();
     const key = input.value.trim();
     if (!key) return (err.textContent = 'Paste your API key first.');
+    if (!(await askCloud())) return (err.textContent = CLOUD_REFUSED);
     save.disabled = true;
     save.textContent = 'Checking…';
     err.textContent = '';

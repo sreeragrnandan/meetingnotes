@@ -1,4 +1,6 @@
 // Ollama (local, free). The background worker rewrites the Origin header so no OLLAMA_ORIGINS setup is needed.
+import { ORIGINS } from '../firefox.js';
+
 export const MAX_CHARS = 12000; // ~3k tokens per request
 
 const base = url => (url || 'http://localhost:11434').replace(/\/+$/, '');
@@ -14,7 +16,7 @@ async function call(url, path, init) {
     throw new Error(`Either Ollama isn't set up yet, or we can't reach it at ${base(url)}. If it's installed, start it and retry.`);
   }
   if (res.status === 403) {
-    throw new Error('Ollama blocked the request (403). Set the environment variable OLLAMA_ORIGINS=chrome-extension://* and restart Ollama.');
+    throw new Error(`Ollama blocked the request (403). Set the environment variable OLLAMA_ORIGINS=${ORIGINS} and restart Ollama.`);
   }
   if (!res.ok) throw new Error(`Ollama error ${res.status}: ${(await res.text()).slice(0, 200)}`);
   return res.json();

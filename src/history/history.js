@@ -1,6 +1,6 @@
 // All-notes page: day-grouped list, keyword filter (as you type), AI search (Enter / "Ask AI"),
 // note view (copy, edit, download, write/regenerate, rename speakers, delete, contribution review, Q&A).
-// Routes: #<noteId>, #ask (ask-view.js), #actions (actions-view.js).
+// Routes: #<noteId>, #ask (ask-view.js), #actions (actions-view.js), #settings (opens the settings dialog).
 import { listNotes, getNote, saveNote, deleteNote, getAllNotes } from '../lib/storage.js';
 import { previousInSeries, seriesCount, seriesName } from '../lib/series.js';
 import { mountSettings, supportLine } from '../ui/settings.js';
@@ -10,7 +10,8 @@ import { editor } from '../ui/editor.js';
 import { $, h, fmtTime, fmtDate, dayLabel, copyText, downloadText } from '../ui/util.js';
 import { noteBody, noteMeta, noteToMarkdown, noteFilename, platformName, regenerate, STATUS, hasContent, copyNote } from '../ui/note.js';
 import { runAsk, askView } from './ask-view.js';
-import { actionsView } from './actions-view.js';
+import { actionsView, filterActions } from './actions-view.js';
+import { mountStats } from './stats.js';
 import { coachSection } from './coach-view.js';
 import { chatSection } from './note-chat.js';
 import { renameSpeakers } from './speakers.js';
@@ -50,7 +51,7 @@ async function renderView() {
   const view = $('#view');
   if (isAsk()) return view.replaceChildren(askView());
   if (isActions()) {
-    const page = await actionsView(renderView);
+    const page = await actionsView();
     if (token === viewToken) view.replaceChildren(page);
     return;
   }
@@ -220,11 +221,22 @@ const settingsDialog = $('#settings-dialog');
 $('#open-settings').addEventListener('click', () => settingsDialog.showModal());
 $('#close-settings').addEventListener('click', () => settingsDialog.close());
 $('#support').replaceWith(supportLine('inline'));
+if (location.hash === '#settings') { // opened from the popup (Firefox): show settings, then behave as if no note was picked
+  history.replaceState(null, '', location.pathname);
+  settingsDialog.showModal();
+}
 mountSettings($('#settings'), { support: false });
 mountBackup($('#backup'));
 
+const refreshStats = mountStats($('#stats'), filter => {
+  filterActions(filter);
+  if (isActions()) renderView();
+  else location.hash = 'actions';
+});
+
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;
+  if (changes.settings || Object.keys(changes).some(k => k.startsWith('note:'))) refreshStats();
   if (changes.notesIndex) {
     const hadNotes = index.length > 0;
     index = changes.notesIndex.newValue || [];

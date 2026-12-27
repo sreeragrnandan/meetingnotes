@@ -41,9 +41,9 @@ AUTOMATIC
 
 MORE THAN NOTES
 • Assess my contribution: private feedback on how you took part, where you could add more, and how to grow technically and in communication before the next meeting.
-• AI search across all meetings: "all notes discussing vendor onboarding".
+• AI search across all meetings: "all notes discussing vendor onboarding" or "what did we decide last week?"
 • Ask about one meeting: "What did we decide about pricing?"
-• Your board: every meeting in one place, plus all action items from all meetings; tick them off.
+• Your board: every meeting in one place, plus all action items from all meetings. Tick them off, filter them by person and date, and see your meetings and time in calls at a glance.
 • Recurring meetings: notes include what changed since last time.
 • Note styles (stand-up, 1:1, client call, interview, brainstorm), custom instructions and a glossary for names captions get wrong.
 • Edit notes and transcripts with find & replace; rename speakers; copy formatted for email, Slack or Docs; download as Markdown; backup and restore.

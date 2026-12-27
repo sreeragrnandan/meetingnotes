@@ -1,0 +1,39 @@
+PRIVACY POLICY: Meeting Notes by o10d (Firefox add-on)
+Last updated: 27 December 2026
+
+Meeting Notes by o10d creates notes from the live captions of your Google Meet, Zoom and Microsoft Teams calls (web versions). Notes and transcripts are stored only on your computer. With the Ollama engine, the AI also runs on your computer and the add-on sends nothing off it. The optional Gemini and Claude engines send transcripts to Google or Anthropic, as described below.
+
+WHAT THE ADD-ON HANDLES
+• Meeting captions: while you are in a call, it reads the captions shown on screen (speaker names and what they said) and saves a transcript.
+• Notes and settings: the notes it writes, your edits, your settings and, if you add them, your Gemini or Claude API key.
+
+WHERE YOUR DATA IS STORED
+Everything is stored only in your browser and is never synced. The developer (o10d) runs no servers for this add-on, collects no analytics and never receives your data.
+
+WHEN DATA LEAVES YOUR COMPUTER
+• Ollama (default): transcripts go to Ollama running on your own computer (localhost). The add-on sends nothing off your computer.
+• Gemini (optional, off by default): if you pick Gemini, transcripts and notes are sent to Google's Gemini API (generativelanguage.googleapis.com) with your own API key, to write notes, answer your questions or review your contribution. Google's terms and privacy policy apply to that processing: https://ai.google.dev/gemini-api/terms. On Google's free tier, Google may use that content to improve its products.
+• Claude (optional, off by default): if you pick Claude, transcripts and notes are sent to Anthropic's Claude API (api.anthropic.com) with your own API key, for the same purposes. Anthropic's terms and privacy policy apply to that processing: https://www.anthropic.com/legal/privacy.
+
+Firefox asks for your permission before the add-on can send meeting text to Gemini or Claude. If you refuse, no meeting text is sent. You can withdraw the permission at any time in Firefox's add-on settings.
+
+The add-on makes no other network requests. Links such as "Buy me a coffee", o10d.com or the source code on GitHub only open a page in a new tab when you click them. The add-on's security policy blocks its connections to any other address.
+
+Your browser, operating system and the meeting service (which creates the captions) have their own privacy policies. This policy covers only what the add-on does.
+
+WHAT WE DON'T DO
+• We don't sell your data, and we don't share it with anyone. The only transfer is the one to Google or Anthropic described above, if you pick Gemini or Claude.
+• We don't use your data for advertising, credit decisions or any purpose other than the add-on's meeting notes features.
+• We don't read any page other than Google Meet, Zoom web client and Microsoft Teams pages.
+
+YOUR CONTROL
+• Pause capture any time (Settings > Take notes > Off), choose Ask each time, or stop a single meeting from the popup.
+• Skip meetings by name, and delete transcripts automatically after 7, 30 or 90 days (Settings > Privacy).
+• Delete any note from Your board (the add-on's notes page). Removing the add-on deletes all of its data.
+• Export all your notes from Your board (Settings > Backup). Backups never include your API keys.
+
+OTHER PEOPLE IN YOUR MEETINGS
+Captions include what other participants say. Please tell them you are taking AI notes, and follow your organisation's rules and local law on recording and transcription.
+
+CONTACT
+Questions: hello@o10d.com or https://www.o10d.com

@@ -87,7 +87,7 @@ export function editor({ value = '', onSave, onCancel }) {
       const clip = await navigator.clipboard.readText();
       replaceRange(text.selectionStart, text.selectionEnd, clip);
     } catch {
-      status.textContent = 'Chrome blocked the Paste button. Press Ctrl+V to paste.';
+      status.textContent = 'The browser blocked the Paste button. Press Ctrl+V to paste.';
     }
   }
 

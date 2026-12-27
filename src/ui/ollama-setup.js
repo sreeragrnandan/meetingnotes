@@ -1,6 +1,7 @@
 // Step-by-step Ollama install guide: ollamaGuide() in the Ollama card of settings, ollamaSteps() also under Gemini errors (ollama-quick.js).
 // kind: 'missing' (not installed / not running) | 'nomodel' (running, no model) | 'blocked' (403, origin not allowed)
 import { h, copyText } from './util.js';
+import { ORIGINS } from '../lib/firefox.js';
 
 export const PULL = 'ollama pull llama3.2';
 const BETTER = 'ollama pull qwen2.5:7b';
@@ -38,9 +39,9 @@ const INSTALL = {
 };
 
 const ALLOW = {
-  win: 'setx OLLAMA_ORIGINS "chrome-extension://*"',
-  mac: 'launchctl setenv OLLAMA_ORIGINS "chrome-extension://*"',
-  linux: 'sudo systemctl edit ollama   # add: Environment="OLLAMA_ORIGINS=chrome-extension://*"',
+  win: `setx OLLAMA_ORIGINS "${ORIGINS}"`,
+  mac: `launchctl setenv OLLAMA_ORIGINS "${ORIGINS}"`,
+  linux: `sudo systemctl edit ollama   # add: Environment="OLLAMA_ORIGINS=${ORIGINS}"`,
 };
 const RESTART = {
   win: 'Quit Ollama (right-click the llama icon near the clock → Quit) and open it again from the Start menu.',
